@@ -1,10 +1,14 @@
 // PostgREST access for nowplayingat schema tables (behind Cloudflare Access)
 import { env } from '$env/dynamic/private';
 
-const cfHeaders = () => ({
-  'CF-Access-Client-Id': env.CF_CLIENT_ID,
-  'CF-Access-Client-Secret': env.CF_CLIENT_SECRET,
-});
+function cfHeaders() {
+  const { CF_CLIENT_ID, CF_CLIENT_SECRET } = env;
+  if (!CF_CLIENT_ID || !CF_CLIENT_SECRET) throw new Error('PostgREST Access credentials are not configured');
+  return {
+    'CF-Access-Client-Id': CF_CLIENT_ID,
+    'CF-Access-Client-Secret': CF_CLIENT_SECRET,
+  };
+}
 
 // PostgREST multi-schema: GET uses Accept-Profile, writes use Content-Profile
 const readHeaders = () => ({
@@ -77,6 +81,43 @@ export async function delOAuthSession(sub: string): Promise<void> {
     `${env.POSTGREST_URL}/oauth_sessions?sub=eq.${encodeURIComponent(sub)}`,
     { method: 'DELETE', headers: writeHeaders() }
   );
+}
+
+// --- browser sessions (bound to an existing OAuth session) ---
+
+export async function insertBrowserSession(tokenHash: string, sub: string, expiresAt: string): Promise<void> {
+  await pgFetch(`${env.POSTGREST_URL}/browser_sessions`, {
+    method: 'POST',
+    headers: writeHeaders(),
+    body: JSON.stringify({ token_hash: tokenHash, sub, expires_at: expiresAt }),
+  });
+}
+
+function activeBrowserSessionUrl(tokenHash: string): string {
+  const params = new URLSearchParams({
+    token_hash: `eq.${tokenHash}`,
+    expires_at: `gt.${new Date().toISOString()}`,
+    select: 'sub',
+  });
+  return `${env.POSTGREST_URL}/browser_sessions?${params}`;
+}
+
+export async function getBrowserSession(tokenHash: string): Promise<string | null> {
+  const res = await pgFetch(activeBrowserSessionUrl(tokenHash), {
+    headers: { ...readHeaders(), 'Cache-Control': 'no-store' },
+    cache: 'no-store',
+  });
+  const rows: { sub: string }[] = await res.json();
+  return rows[0]?.sub ?? null;
+}
+
+export async function deleteBrowserSession(tokenHash: string): Promise<string | null> {
+  const res = await pgFetch(activeBrowserSessionUrl(tokenHash), {
+    method: 'DELETE',
+    headers: { ...writeHeaders(), 'Prefer': 'return=representation' },
+  });
+  const rows: { sub: string }[] = await res.json();
+  return rows[0]?.sub ?? null;
 }
 
 // --- distributed lock (oauth_locks) ---

@@ -9,7 +9,7 @@ const NSID_REACTION = 'com.suibari.nowplayingat.reaction';
 
 // GET: check if user has reacted to a specific subject
 export const GET: RequestHandler = async (event) => {
-  const did = getDid(event);
+  const did = await getDid(event);
   if (!did) return json(null);
 
   const subjectUri = event.url.searchParams.get('subjectUri');
@@ -31,7 +31,7 @@ export const GET: RequestHandler = async (event) => {
 };
 
 export const POST: RequestHandler = async (event) => {
-  const did = getDid(event);
+  const did = await getDid(event);
   if (!did) throw error(401, 'Unauthorized');
 
   const opts = await event.request.json();
@@ -74,7 +74,7 @@ export const POST: RequestHandler = async (event) => {
 };
 
 export const DELETE: RequestHandler = async (event) => {
-  const did = getDid(event);
+  const did = await getDid(event);
   if (!did) throw error(401, 'Unauthorized');
 
   const { rkey } = await event.request.json();

@@ -11,7 +11,7 @@ import {
   setOAuthSession, getOAuthSession, delOAuthSession,
   tryAcquireLock, releaseLock,
 } from './db';
-import { clearDidCookie } from './session';
+import { clearBrowserSessionCookie, endBrowserSession } from './session';
 
 // CF Workers rejects `redirect: 'error'` in the Request constructor even though
 // @atproto-labs/* use it everywhere as SSRF protection. Patch globalThis.Request
@@ -84,11 +84,17 @@ function toDpopKeyStore(store: {
   };
 }
 
-const stateStore = toDpopKeyStore({
-  set: (key, val) => setOAuthState(key, val),
-  get: (key)      => getOAuthState(key),
-  del: (key)      => delOAuthState(key),
-});
+function createStateStore(callbackState?: string) {
+  return toDpopKeyStore({
+    set: setOAuthState,
+    async get(key) {
+      const stored = await getOAuthState(key) as { appState?: string } | undefined;
+      // Check the browser binding before the OAuth client consumes the state and stores tokens.
+      return callbackState && stored?.appState !== callbackState ? undefined : stored;
+    },
+    del: delOAuthState,
+  });
+}
 
 const sessionStore = toDpopKeyStore({
   set: (sub, val) => setOAuthSession(sub, val),
@@ -196,12 +202,13 @@ function getClientKey(): Promise<JoseKey> {
 function makeClient(
   clientMetadata: Record<string, unknown>,
   keyset?: Iterable<JoseKey>,
+  callbackState?: string,
 ): OAuthClient {
   return new OAuthClient({
     fetch: cfFetch,
     handleResolver,
     runtimeImplementation,
-    stateStore,
+    stateStore: createStateStore(callbackState),
     sessionStore,
     clientMetadata,
     keyset,
@@ -210,9 +217,8 @@ function makeClient(
 }
 
 // Wraps restore() to handle session errors that require re-authentication.
-// Pass `event` so that broken sessions also clear the browser `did` cookie,
-// forcing a clean sign-out without the user having to click sign-out manually.
-export async function restoreOAuthSession(client: OAuthClient, sub: string, event: RequestEvent) {
+// Browser callers pass `event` so that dead sessions also sign out the browser.
+export async function restoreOAuthSession(client: OAuthClient, sub: string, event?: RequestEvent) {
   // The library deletes a session (and dispatches a 'deleted' event) when its
   // refresh token is revoked/expired/invalid — i.e. the session is permanently
   // dead and the user must re-authenticate. Listen for that, scoped to this sub,
@@ -224,7 +230,7 @@ export async function restoreOAuthSession(client: OAuthClient, sub: string, even
   try {
     return await client.restore(sub);
   } catch (err) {
-    // Dead session — clear the stale `did` cookie so the user is signed out and
+    // Dead session — clear the browser session so the user is signed out and
     // only needs to sign in again. Covers:
     //   - the 'deleted' event fired during restore (delete succeeded), and
     //   - AggregateError 'Error while deleting stored value' (refresh failed AND
@@ -234,10 +240,6 @@ export async function restoreOAuthSession(client: OAuthClient, sub: string, even
       sessionDeleted ||
       (err instanceof AggregateError && err.message === 'Error while deleting stored value') ||
       (err instanceof Error && err.message === SECP256K1_DELETED);
-    if (isDeadSession) {
-      clearDidCookie(event);
-      throw svelteKitError(401, 'Session expired. Please log in again.');
-    }
     if (
       err instanceof Error &&
       err.message === 'Key does not match any alg supported by the server'
@@ -263,7 +265,9 @@ export async function restoreOAuthSession(client: OAuthClient, sub: string, even
     if (isClientAuthError) {
       console.error('[oauth] client auth rejected on refresh for', sub, '— deleting session');
       await delOAuthSession(sub).catch(() => {});
-      clearDidCookie(event);
+    }
+    if (isDeadSession || isClientAuthError) {
+      if (event) await endBrowserSession(event).catch(() => clearBrowserSessionCookie(event));
       throw svelteKitError(401, 'Session expired. Please log in again.');
     }
     throw err;
@@ -284,7 +288,7 @@ function isLocalOrigin(origin: string): boolean {
 // This is a PUBLIC client (token_endpoint_auth_method 'none'): the PDS cannot fetch
 // a client metadata document from a developer's machine, so the confidential client
 // below is unusable for a local sign-in.
-function makeLoopbackClient(origin: string): OAuthClient {
+function makeLoopbackClient(origin: string, callbackState?: string): OAuthClient {
   const port = new URL(origin).port || '5173';
   const redirectUri = `http://127.0.0.1:${port}/oauth/callback`;
   return makeClient({
@@ -296,7 +300,7 @@ function makeLoopbackClient(origin: string): OAuthClient {
     token_endpoint_auth_method: 'none',
     application_type: 'web',
     dpop_bound_access_tokens: true,
-  });
+  }, undefined, callbackState);
 }
 
 // Production (and Preview) client. Confidential client: authenticate at the token
@@ -306,7 +310,7 @@ function makeLoopbackClient(origin: string): OAuthClient {
 // auto-post. The `jwks` is omitted here — validateClientMetadata derives it from
 // the keyset, and the public keys are also published in static/client-metadata.json
 // for the PDS.
-async function makeProdClient(redirectUri: string): Promise<OAuthClient> {
+async function makeProdClient(redirectUri: string, callbackState?: string): Promise<OAuthClient> {
   const clientKey = await getClientKey();
   return makeClient({
     client_id: `${PROD_ORIGIN}/client-metadata.json`,
@@ -320,18 +324,18 @@ async function makeProdClient(redirectUri: string): Promise<OAuthClient> {
     token_endpoint_auth_signing_alg: 'ES256',
     application_type: 'web',
     dpop_bound_access_tokens: true,
-  }, [clientKey]);
+  }, [clientKey], callbackState);
 }
 
 // Client for STARTING a flow (authorize / callback), where redirect_uri matters and
 // must belong to the origin the browser is actually on.
-export async function createOAuthClient(origin: string): Promise<OAuthClient> {
-  if (isLocalOrigin(origin)) return makeLoopbackClient(origin);
+export async function createOAuthClient(origin: string, callbackState?: string): Promise<OAuthClient> {
+  if (isLocalOrigin(origin)) return makeLoopbackClient(origin, callbackState);
 
   // For production AND Preview (any https: origin), use the production client_id.
   // The redirect_uri uses the actual request origin so Preview callbacks work,
   // but it must also be listed in /client-metadata.json on PROD_ORIGIN.
-  return makeProdClient(`${origin}/oauth/callback`);
+  return makeProdClient(`${origin}/oauth/callback`, callbackState);
 }
 
 // Client for RESTORING an existing session (and for revoking one). redirect_uri is

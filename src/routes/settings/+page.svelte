@@ -40,7 +40,12 @@
 
   async function handleSignOut() {
     if (!confirm(get(t)('settings.signout.confirm'))) return;
-    await signOut();
+    try {
+      await signOut();
+    } catch {
+      alert(get(t)('settings.error.network'));
+      return;
+    }
 
     authState.set({ isLoading: false, error: null, isAuthenticated: false });
     userProfile.set(null);

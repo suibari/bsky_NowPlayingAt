@@ -44,7 +44,7 @@ function isScopeError(e: any): boolean {
 // PUT: update the editable NowPlayingAt profile fields. Other fields already
 // on the record are preserved.
 export const PUT: RequestHandler = async (event) => {
-  const did = getDid(event);
+  const did = await getDid(event);
   if (!did) throw error(401, 'Unauthorized');
 
   const form = await event.request.formData();

@@ -26,7 +26,8 @@ export async function signUp(entryway: string = DEFAULT_ENTRYWAY) {
 }
 
 export async function signOut() {
-  await fetch('/api/auth/logout', { method: 'POST' });
+  const res = await fetch('/api/auth/logout', { method: 'POST' });
+  if (!res.ok) throw new Error('Failed to sign out');
 }
 
 // Helper: Resolve PDS endpoint from DID document

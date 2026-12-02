@@ -7,7 +7,7 @@ import { publicAgent } from '$lib/atproto';
 
 // GET: fetch current registration
 export const GET: RequestHandler = async (event) => {
-  const did = getDid(event);
+  const did = await getDid(event);
   if (!did) throw error(401, 'Unauthorized');
 
   const session = await getSession(did);
@@ -17,7 +17,7 @@ export const GET: RequestHandler = async (event) => {
 
 // POST: save Last.fm username + enabled flag
 export const POST: RequestHandler = async (event) => {
-  const did = getDid(event);
+  const did = await getDid(event);
   if (!did) throw error(401, 'Unauthorized');
 
   const { lastfm_username, enabled, custom_text, attach_image, post_probability, hide_from_feed } = await event.request.json();
@@ -50,7 +50,7 @@ export const POST: RequestHandler = async (event) => {
 
 // PATCH: save hide_from_feed only (no Last.fm validation required)
 export const PATCH: RequestHandler = async (event) => {
-  const did = getDid(event);
+  const did = await getDid(event);
   if (!did) throw error(401, 'Unauthorized');
 
   const { hide_from_feed } = await event.request.json();

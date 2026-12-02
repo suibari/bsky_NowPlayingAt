@@ -10,7 +10,7 @@ const HUB_DID = 'did:plc:uixgxpiqf4i63p6rgpu7ytmx';
 const HUB_REF = `at://${HUB_DID}/app.bsky.actor.profile/self`;
 
 export const POST: RequestHandler = async (event) => {
-  const did = getDid(event);
+  const did = await getDid(event);
   if (!did) throw error(401, 'Unauthorized');
 
   const oauthClient = await createSessionOAuthClient(event.url.origin, did);
