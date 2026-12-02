@@ -1,15 +1,17 @@
 import { redirect, error } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { createOAuthClient } from '$lib/server/oauth';
-import { setDidCookie } from '$lib/server/session';
+import { finishOAuthFlow, startBrowserSession } from '$lib/server/session';
 import { publicAgent } from '$lib/atproto';
 import { upsertSession } from '$lib/server/db';
 
 export const GET: RequestHandler = async (event) => {
   const params = event.url.searchParams;
+  const callbackState = await finishOAuthFlow(event);
+  if (!callbackState) throw error(400, 'Please start sign-in again.');
 
   try {
-    const oauthClient = await createOAuthClient(event.url.origin);
+    const oauthClient = await createOAuthClient(event.url.origin, callbackState);
     const { session } = await oauthClient.callback(params);
     const did = session.did;
 
@@ -25,7 +27,7 @@ export const GET: RequestHandler = async (event) => {
     // Insert session row for new users only; ignore if already exists to preserve lastfm settings
     await upsertSession({ did, bsky_handle: handle, lastfm_username: '', enabled: false }, 'ignore');
 
-    setDidCookie(event, did);
+    await startBrowserSession(event, session);
   } catch (e: any) {
     console.error('OAuth callback error:', e?.message, 'cause:', e?.cause?.message ?? e?.cause, 'cause2:', e?.cause?.cause?.message ?? e?.cause?.cause, 'stack:', e?.stack);
     throw error(500, 'OAuth callback failed');

@@ -14,7 +14,7 @@ async function getAgent(did: string, event: RequestEvent) {
 
 // POST: create playlist
 export const POST: RequestHandler = async (event) => {
-  const did = getDid(event);
+  const did = await getDid(event);
   if (!did) throw error(401, 'Unauthorized');
 
   const { name, tracks } = await event.request.json();
@@ -35,7 +35,7 @@ export const POST: RequestHandler = async (event) => {
 
 // PUT: update playlist (add track or reorder)
 export const PUT: RequestHandler = async (event) => {
-  const did = getDid(event);
+  const did = await getDid(event);
   if (!did) throw error(401, 'Unauthorized');
 
   const { rkey, record } = await event.request.json();
@@ -52,7 +52,7 @@ export const PUT: RequestHandler = async (event) => {
 
 // DELETE: delete playlist
 export const DELETE: RequestHandler = async (event) => {
-  const did = getDid(event);
+  const did = await getDid(event);
   if (!did) throw error(401, 'Unauthorized');
 
   const { rkey } = await event.request.json();

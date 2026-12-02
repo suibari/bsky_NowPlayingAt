@@ -1,6 +1,7 @@
 import { json, error } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { createOAuthClient } from '$lib/server/oauth';
+import { startOAuthFlow } from '$lib/server/session';
 
 // `prompt` の許可値。'create' は認可サーバー側のアカウント作成画面から始める
 // サインアップ導線で使う（bsky.social は prompt_values_supported に 'create' を含む）。
@@ -23,6 +24,7 @@ export const GET: RequestHandler = async (event) => {
     const oauthClient = await createOAuthClient(event.url.origin);
     console.log('[login] origin:', event.url.origin, 'client_id:', oauthClient.clientMetadata.client_id, 'prompt:', prompt ?? '-');
     const url = await oauthClient.authorize(handle, {
+      state: await startOAuthFlow(event),
       scope: 'atproto blob:*/* repo:com.suibari.nowplayingat.config repo:com.suibari.nowplayingat.history repo:com.suibari.nowplayingat.playlist repo:com.suibari.nowplayingat.profile repo:com.suibari.nowplayingat.reaction repo:app.bsky.feed.post?action=create',
       ...(prompt ? { prompt } : {}),
     });

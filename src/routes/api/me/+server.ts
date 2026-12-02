@@ -4,7 +4,7 @@ import { getDid } from '$lib/server/session';
 import { publicAgent } from '$lib/atproto';
 
 export const GET: RequestHandler = async (event) => {
-  const did = getDid(event);
+  const did = await getDid(event);
   if (!did) throw error(401, 'Unauthorized');
 
   try {

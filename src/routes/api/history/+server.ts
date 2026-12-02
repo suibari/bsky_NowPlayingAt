@@ -7,7 +7,7 @@ import { createSessionOAuthClient, restoreOAuthSession } from '$lib/server/oauth
 const NSID_HISTORY = 'com.suibari.nowplayingat.history';
 
 export const POST: RequestHandler = async (event) => {
-  const did = getDid(event);
+  const did = await getDid(event);
   if (!did) throw error(401, 'Unauthorized');
 
   const { imgBlob, ...track } = await event.request.json();
@@ -44,7 +44,7 @@ export const POST: RequestHandler = async (event) => {
 };
 
 export const DELETE: RequestHandler = async (event) => {
-  const did = getDid(event);
+  const did = await getDid(event);
   if (!did) throw error(401, 'Unauthorized');
 
   const { rkey } = await event.request.json();

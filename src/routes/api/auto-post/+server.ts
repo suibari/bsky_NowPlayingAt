@@ -25,7 +25,7 @@ export const POST: RequestHandler = async (event) => {
 
   try {
   const oauthClient = await createSessionOAuthClient(event.url.origin, did);
-  const session = await restoreOAuthSession(oauthClient, did, event);
+  const session = await restoreOAuthSession(oauthClient, did);
   const agent = new Agent(session);
 
   const userSession = await getSession(did);
