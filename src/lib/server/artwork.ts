@@ -104,18 +104,62 @@ async function catalogArtwork(q: ArtworkQuery): Promise<CatalogResult> {
   return { unreachable: answered === 0 };
 }
 
+/** Cover Art Archive front image of a release or release group, if it has one. */
+async function caaFront(kind: 'release' | 'release-group', mbid: string): Promise<string | undefined> {
+  // CAA answers 307 to the thumbnail on archive.org, or 404 when there is no front cover.
+  const res = await fetch(`https://coverartarchive.org/${kind}/${mbid}/front-500`, {
+    redirect: 'manual',
+    signal: AbortSignal.timeout(SEARCH_TIMEOUT_MS),
+  });
+  const location = res.headers.get('location');
+  return res.status >= 300 && res.status < 400 && location ? location : undefined;
+}
+
+/** The release's own cover, else its release group's (another edition of the same record). */
+async function releaseGroupArtwork(releaseMbId: string): Promise<string | undefined> {
+  try {
+    const rel = await getJson(
+      `https://musicbrainz.org/ws/2/release/${releaseMbId}?fmt=json&inc=release-groups`,
+      { 'User-Agent': MB_UA },
+    );
+    const rg = rel?.['release-group']?.id;
+    return typeof rg === 'string' ? await caaFront('release-group', rg) : undefined;
+  } catch (e) {
+    console.warn('[artwork] release group lookup failed:', e);
+    return undefined;
+  }
+}
+
 /**
  * Resolve jacket image URL using a fallback chain.
- * Priority: iTunes / Deezer (matched on artist and title) → MusicBrainz + CAA → YouTube
+ * Priority: CAA by release MBID → iTunes / Deezer (matched on artist and title)
+ * → CAA by release group → MusicBrainz search + CAA → YouTube
  */
 export async function resolveArtworkUrl(
   artist: string,
   title: string,
   album: string | undefined,
+  releaseMbId?: string,
 ): Promise<ArtworkResult> {
+  // 0. The play names its exact release: its cover is the right one.
+  if (releaseMbId) {
+    try {
+      const url = await caaFront('release', releaseMbId);
+      if (url) return { artworkUrl: url };
+    } catch (e) {
+      console.warn('[artwork] Cover Art Archive fetch failed:', e);
+    }
+  }
+
   // 1. Catalog search, only accepting results that match the song
   const catalog = await catalogArtwork({ artist, title, album });
   if (catalog.imageUrl) return { artworkUrl: catalog.imageUrl };
+
+  // 1b. Another edition of the named release may have a cover.
+  if (releaseMbId) {
+    const url = await releaseGroupArtwork(releaseMbId);
+    if (url) return { artworkUrl: url };
+  }
 
   // 2. MusicBrainz recording search → Cover Art Archive
   try {
