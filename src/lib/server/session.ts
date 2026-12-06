@@ -34,3 +34,6 @@ export function clearDidCookie(event: RequestEvent): void {
   event.cookies.delete(LEGACY_DID_COOKIE, { path: '/' });
   event.locals.did = null;
 }
+
+/** Set by /api/auth/login?copy=0 so the callback reserves the legacy copy as declined. */
+export const COPY_DECLINE_COOKIE = 'npat_copy_decline';

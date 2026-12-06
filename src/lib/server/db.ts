@@ -294,3 +294,73 @@ export async function touchScrobbleToken(row: ScrobbleTokenRow, now = Date.now()
     body: JSON.stringify({ last_used_at: new Date(now).toISOString() }),
   });
 }
+
+// --- legacy history → teal copy (history_migrations) ---
+
+export type MigrationStatus = 'pending' | 'running' | 'done' | 'declined' | 'failed';
+
+export interface MigrationRow {
+  did: string;
+  status: MigrationStatus;
+  cursor: string | null;
+  copied: number;
+  total: number | null;
+  next_run_at: string;
+  last_error: string | null;
+  updated_at: string;
+}
+
+export async function getMigration(did: string): Promise<MigrationRow | null> {
+  const res = await pgFetch(
+    `${env.POSTGREST_URL}/history_migrations?did=eq.${encodeURIComponent(did)}`,
+    { headers: readHeaders() }
+  );
+  const rows: MigrationRow[] = await res.json();
+  return rows[0] ?? null;
+}
+
+/**
+ * PATCH the row, optionally only while it is in one of `from` (so a decline
+ * that lands mid-batch is not overwritten). Returns the updated row, or null
+ * when nothing matched.
+ */
+export async function updateMigration(
+  did: string,
+  patch: Partial<Omit<MigrationRow, 'did' | 'updated_at'>>,
+  from?: MigrationStatus[],
+): Promise<MigrationRow | null> {
+  let q = `did=eq.${encodeURIComponent(did)}`;
+  if (from?.length) q += `&status=in.(${from.join(',')})`;
+  const res = await pgFetch(`${env.POSTGREST_URL}/history_migrations?${q}`, {
+    method: 'PATCH',
+    headers: { ...writeHeaders(), Prefer: 'return=representation' },
+    body: JSON.stringify({ ...patch, updated_at: new Date().toISOString() }),
+  });
+  const rows: MigrationRow[] = await res.json();
+  return rows[0] ?? null;
+}
+
+/**
+ * Reserve the copy at sign-in with the full scope set: no row → create
+ * (pending, or declined when the user opted out on the re-sign-in prompt);
+ * failed → back to pending; pending / running / declined / done stay.
+ */
+export async function reserveMigration(did: string, declined = false): Promise<MigrationRow | null> {
+  const row = await getMigration(did);
+  if (!row) {
+    await pgFetch(`${env.POSTGREST_URL}/history_migrations`, {
+      method: 'POST',
+      headers: { ...writeHeaders(), Prefer: 'resolution=ignore-duplicates' },
+      body: JSON.stringify({ did, status: declined ? 'declined' : 'pending' }),
+    });
+    return getMigration(did);
+  }
+  if (row.status === 'failed') {
+    return updateMigration(
+      did,
+      { status: declined ? 'declined' : 'pending', last_error: null, next_run_at: new Date().toISOString() },
+      ['failed'],
+    );
+  }
+  return row;
+}

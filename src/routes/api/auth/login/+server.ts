@@ -2,6 +2,7 @@ import { json, error } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { createOAuthClient } from '$lib/server/oauth';
 import { REQUIRED_SCOPE } from '$shared/oauthScope';
+import { COPY_DECLINE_COOKIE } from '$lib/server/session';
 
 // `prompt` の許可値。'create' は認可サーバー側のアカウント作成画面から始める
 // サインアップ導線で使う（bsky.social は prompt_values_supported に 'create' を含む）。
@@ -19,6 +20,13 @@ export const GET: RequestHandler = async (event) => {
     throw error(400, 'invalid prompt');
   }
   const prompt = (promptParam as Prompt | null) ?? undefined;
+
+  // copy=0: the user chose on the re-sign-in prompt not to copy the legacy history.
+  if (event.url.searchParams.get('copy') === '0') {
+    event.cookies.set(COPY_DECLINE_COOKIE, '1', {
+      path: '/', httpOnly: true, sameSite: 'lax', secure: event.url.protocol === 'https:', maxAge: 600,
+    });
+  }
 
   try {
     const oauthClient = await createOAuthClient(event.url.origin);

@@ -588,3 +588,38 @@ export function buildShareRecord(subject: StrongRef, input: ShareInput, now = ne
   if (input.imgBlob) rec.imgBlob = input.imgBlob;
   return rec;
 }
+
+// ---------------------------------------------------------------------------
+// Migration (legacy history → teal play)
+
+/** `agentNote` that marks plays copied from the legacy history. */
+export const MIGRATED_NOTE = 'migrated';
+
+/**
+ * The teal play a legacy history record is copied to, and its rkey. The rkey
+ * is a TID from the record's postedAt (the legacy rkey's own time when that is
+ * missing) with a clock id hashed from the legacy rkey, so the same legacy
+ * record always maps to the same rkey and a re-run can see what is already
+ * there. playedTime equals postedAt to the millisecond, which is what lets
+ * `dedupePlays` pair the copy with its legacy record.
+ */
+export function buildMigratedPlay(raw: RawRecord<LegacyHistoryValue>): {
+  rkey: string;
+  record: TealPlayRecord & { $type: typeof NSID_TEAL_PLAY };
+} | null {
+  const v = (raw.value ?? {}) as LegacyHistoryValue;
+  const legacyRkey = rkeyOf(raw.uri);
+  const micros = parseIsoMicros(v.postedAt) ?? tidToMicros(legacyRkey);
+  if (micros == null) return null;
+  const playedAt = new Date(Math.floor(micros / 1000));
+  const record = buildPlayRecord({
+    track: v.track ?? '',
+    artist: v.artist ?? '',
+    album: v.album,
+    originUri: v.trackUri || undefined,
+    playedAt,
+    agentNote: MIGRATED_NOTE,
+  });
+  const rkey = tidFromMicros(BigInt(playedAt.getTime()) * 1000n, clockIdFor(legacyRkey));
+  return { rkey, record };
+}

@@ -9,6 +9,7 @@
   import LangToggle from "$lib/components/LangToggle.svelte";
   import SetupHelpModal from "$lib/components/SetupHelpModal.svelte";
   import ScrobbleTokenCard from "$lib/components/ScrobbleTokenCard.svelte";
+  import HistoryCopyCard from "$lib/components/HistoryCopyCard.svelte";
 
   let lastfmUsername = "";
   let autoEnabled = false;
@@ -267,7 +268,10 @@
       <!-- 2. Scrobbler token (ListenBrainz-compatible endpoint) -->
       <ScrobbleTokenCard />
 
-      <!-- 3. Language -->
+      <!-- 3. Copying the legacy history into teal plays -->
+      <HistoryCopyCard />
+
+      <!-- 4. Language -->
       <div class="bg-gray-900 border border-gray-800 rounded-xl p-6">
         <div class="flex items-center gap-3 mb-4">
           <Globe size={18} strokeWidth={1.5} class="text-gray-400" />

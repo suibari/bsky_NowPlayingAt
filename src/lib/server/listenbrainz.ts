@@ -68,7 +68,8 @@ export async function agentFor(event: RequestEvent, did: string): Promise<Agent 
     const client = await createSessionOAuthClient(event.url.origin, did);
     return new Agent(await restoreOAuthSession(client, did, event));
   } catch (e) {
-    if (isHttpError(e) && e.status === 401) return lbError(401, REAUTH_MESSAGE);
+    // 401: dead session. 403: granted before the teal scopes were added.
+    if (isHttpError(e) && (e.status === 401 || e.status === 403)) return lbError(401, REAUTH_MESSAGE);
     console.error('[listenbrainz] session restore failed for', did, e);
     return lbError(503, 'Temporarily unavailable, please retry later.');
   }

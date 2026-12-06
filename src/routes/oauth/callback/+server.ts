@@ -3,7 +3,9 @@ import type { RequestHandler } from './$types';
 import { createOAuthClient } from '$lib/server/oauth';
 import { setDidCookie } from '$lib/server/session';
 import { publicAgent } from '$lib/atproto';
-import { upsertSession } from '$lib/server/db';
+import { upsertSession, reserveMigration } from '$lib/server/db';
+import { missingScopes } from '$shared/oauthScope';
+import { COPY_DECLINE_COOKIE } from '$lib/server/session';
 
 export const GET: RequestHandler = async (event) => {
   const params = event.url.searchParams;
@@ -26,6 +28,18 @@ export const GET: RequestHandler = async (event) => {
     await upsertSession({ did, bsky_handle: handle, lastfm_username: '', enabled: false }, 'ignore');
 
     await setDidCookie(event, did);
+
+    // With the full scope set, reserve the legacy history copy (the home
+    // server's scheduler runs it). A failure here must not block sign-in;
+    // the next sign-in tries again.
+    const declined = event.cookies.get(COPY_DECLINE_COOKIE) === '1';
+    event.cookies.delete(COPY_DECLINE_COOKIE, { path: '/' });
+    try {
+      const { scope } = await session.getTokenInfo(false);
+      if (missingScopes(scope).length === 0) await reserveMigration(did, declined);
+    } catch (e) {
+      console.error('[callback] could not reserve history copy for', did, e);
+    }
   } catch (e: any) {
     console.error('OAuth callback error:', e?.message, 'cause:', e?.cause?.message ?? e?.cause, 'cause2:', e?.cause?.cause?.message ?? e?.cause?.cause, 'stack:', e?.stack);
     throw error(500, 'OAuth callback failed');

@@ -18,6 +18,7 @@ try {
 
 import { getHotContent, scanAllHistory } from './bsky.js';
 import { JetstreamDetector, jetstreamConfigFromEnv } from './jetstream.js';
+import { MigrationScheduler } from './migration.js';
 
 const CACHE_REFRESH_INTERVAL_MS = 5 * 60_000;
 // Full history scan is heavier than the hot/timeline refresh, and all-time
@@ -124,11 +125,14 @@ const STATS_ONLY = process.argv.includes('--stats-only');
 if (STATS_ONLY) {
   console.log('Now Playing poller started in --stats-only mode (no detection, no hot refresh)');
 } else {
-  console.log('Now Playing poller started: Jetstream detection + cache refresh');
+  console.log('Now Playing poller started: Jetstream detection + history copy + cache refresh');
 
   // Plays come in through the ListenBrainz-compatible endpoint (Workers) or are
   // written to teal by other clients; the latter are detected here.
   void new JetstreamDetector(jetstreamConfigFromEnv(API_URL, SHARED_SECRET)).start();
+
+  // Copies each user's legacy history into teal plays, a few batches an hour.
+  new MigrationScheduler(API_URL, SHARED_SECRET).start();
 
   // Run cache refresh immediately on start, then on interval
   refreshCache();

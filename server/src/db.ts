@@ -93,3 +93,16 @@ export async function saveJetstreamCursor(timeUs: number): Promise<void> {
     [timeUs]
   );
 }
+
+// --- legacy history copy scheduling (see migration.ts) ---
+
+/** Users whose copy is due: pending or running, next_run_at passed. Oldest first. */
+export async function getDueMigrations(limit: number): Promise<string[]> {
+  const res = await pool.query<{ did: string }>(
+    `SELECT did FROM nowplayingat.history_migrations
+     WHERE status IN ('pending', 'running') AND next_run_at <= now()
+     ORDER BY next_run_at LIMIT $1`,
+    [limit]
+  );
+  return res.rows.map((r) => r.did);
+}
