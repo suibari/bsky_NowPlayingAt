@@ -30,7 +30,12 @@ Every record created here was deleted again.
   - One `fm.teal.feed.play` is created, with `submissionClientAgent … (…; auto-post)`.
   - No share is created.
   - The play was deleted afterwards.
-- `skipPost: false` (posts to Bluesky, then creates the share): **not run yet**. It needs a real public post on the account and waits for the maintainer's go-ahead.
+- `skipPost: false`, run with the maintainer's go-ahead:
+  - The Bluesky post `…/app.bsky.feed.post/3n3y7bfi3sd2k` is created.
+  - One play is created.
+  - One share is created with `subject` pointing at that play, plus `postUri` and the resolved `img`.
+  - The play and the share were deleted through `DELETE /api/history`.
+  - The post could not be deleted by the app, because the OAuth scope only grants `app.bsky.feed.post?action=create`. The maintainer deleted it by hand.
 
 ## Stats scan (4.4, 5.4)
 

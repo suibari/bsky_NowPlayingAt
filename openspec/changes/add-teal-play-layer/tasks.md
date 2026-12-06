@@ -19,7 +19,7 @@
 
 - [x] 3.1 `src/routes/api/history/+server.ts` の POST を、`fm.teal.feed.play` + share の作成に変える(確認: ローカル環境で検索から手動記録し、PDS に 2 レコードができ、share の `subject` が play を指している)
 - [x] 3.2 `src/routes/api/history/+server.ts` の DELETE を、`source` に応じて share → play の順、または旧 history の削除に分岐させる(確認: ローカル環境で teal の再生と旧履歴をそれぞれ削除し、PDS から消えている)
-- [ ] 3.3 `src/routes/api/auto-post/+server.ts` の記録処理を、play の作成と、投稿した場合のみの share 作成に変える。share の作成に失敗した場合は警告を返す(確認: `skipPost` の有無それぞれでレコードの作られ方が spec どおりになる)
+- [x] 3.3 `src/routes/api/auto-post/+server.ts` の記録処理を、play の作成と、投稿した場合のみの share 作成に変える。share の作成に失敗した場合は警告を返す(確認: `skipPost` の有無それぞれでレコードの作られ方が spec どおりになる)
 
 ## 4. 読み取りの経路
 
