@@ -2,7 +2,7 @@
 
 ## 1. スコープと再認可
 
-- [ ] 1.1 `shared/oauthScope.ts` に `REQUIRED_SCOPE` と `missingScopes` を実装し、`src/lib/server/oauth.ts` と `src/routes/api/auth/login/+server.ts` の重複定義を置き換える(確認: `missingScopes` の単体テストと、ローカル環境の loopback client で新しいスコープが要求されること)
+- [x] 1.1 `shared/oauthScope.ts` に `REQUIRED_SCOPE` と `missingScopes` を実装し、`src/lib/server/oauth.ts` と `src/routes/api/auth/login/+server.ts` の重複定義を置き換える(確認: `missingScopes` の単体テストと、ローカル環境の loopback client で新しいスコープが要求されること)
 - [ ] 1.2 書き込みを伴う API に共通ガードを入れる。権限が足りなければ 403 `REAUTH_REQUIRED` を返し、受け口では 401 を返す(確認: 旧スコープのセッションで手動記録すると 403、受け口からの送信で 401 になる)
 - [ ] 1.3 `/api/me` に `needsReauth` を追加し、全画面の再サインイン案内コンポーネントを実装する。旧履歴のコピーの説明と辞退の選択肢を含め、i18n も用意する(確認: 旧スコープのセッションで案内が出て、再サインイン後に消えることを目視で確認する)
 
