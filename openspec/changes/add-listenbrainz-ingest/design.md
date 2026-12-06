@@ -85,15 +85,41 @@
 - 失敗しても 200 を返す(一時的な情報なので、再送させる価値が低い)。
 
 ### 7. 検知:自宅サーバーで Jetstream を購読する
-- 公開 Jetstream に次の条件で接続する。
-  - `wantedCollections=fm.teal.feed.play`
-  - `wantedDids` = 自動投稿が有効な利用者
-- 利用者一覧は 5 分ごとに DB から読み直し、変わっていれば `options_update` メッセージで更新する。
+- 平常時は、自宅 LAN の Jetstream 中継(`ws://192.168.1.200:8000`、他の bot と共有)に `wantedCollections=fm.teal.feed.play` で接続する。
+  - 公開 Jetstream への接続を自宅の中で 1 本にまとめられ、外向きの通信と公開インスタンスへの負荷が増えない。
+  - 2026-12-06 に実測した中継の挙動:
+    - `wantedCollections` は効く。
+    - `wantedDids` と `cursor` は無視され、常に最新から全利用者分が届く。
+    - 遅延は公開 Jetstream と同程度(約 0.14 秒)。
+    - teal play の create は数秒に 1 件程度。
+- 利用者の絞り込みは受信側で行う。
+  - 自動投稿が有効な利用者の DID の集合を 5 分ごとに DB から読み直す。
+  - 集合に含まれない DID のイベントは捨てる。
+  - 中継は `wantedDids` を無視するので、`options_update` は送らない。
 - `commit.operation === "create"` で、`submissionClientAgent` がなうぷれあっとの接頭辞で始まらないものだけを、`/api/auto-post` に送る。
-- 再開位置:受信した `time_us` を 10 秒ごとに DB(`nowplayingat.jetstream_cursor`)へ保存する。再接続時は 5 秒巻き戻して再開する。巻き戻しで重複して届いた再生は、`/api/auto-post` 側で play の URI ごとに一度だけ処理する。受け口の重複判定と混ざらないよう、`sessions` に別の列 `last_detected_uri` を追加して使う。
+- 再開位置:
+  - 受信したイベントの `time_us` を 10 秒ごとに DB(`nowplayingat.jetstream_cursor`)へ保存する。
+  - 中継が付ける独自の `cursor` 欄は使わない。
+- 取りこぼしの補填(キャッチアップ):中継は過去分を再送できないため、起動時と再接続時は次のように補う。
+  - 保存済みの `time_us` から現在までの空きが 5 秒を超え、1 時間以内なら、公開 Jetstream に次の条件で一時的に接続する。
+    - `wantedCollections=fm.teal.feed.play`
+    - `wantedDids` = 対象の利用者
+    - `cursor` = 保存値 − 5 秒
+  - 届くイベントの `time_us` が現在時刻の 5 秒以内に追いついたら、公開 Jetstream を切断する。
+  - 中継の受信はキャッチアップと並行して始めておく。重なった区間の重複は、`/api/auto-post` 側で play の URI ごとに一度だけ処理する。
+    - 受け口の重複判定と混ざらないよう、`sessions` に別の列 `last_detected_uri` を追加して使う。
+  - 空きが 1 時間を超える場合は補填しない。1 時間より前の再生は投稿の対象外なので、補っても意味がない。
 - 切断されたら、指数バックオフ(最大 60 秒)で再接続する。
+  - 中継に 5 回続けて接続できない場合は、中継が復旧するまで公開 Jetstream に直接つなぐ。
+  - 直接つなぐ間は `wantedDids` で絞り込み、利用者の集合が変わったら `options_update` を送る。
+  - 直接つないでいる間も、5 分ごとに中継への再接続を試す。
+- 接続先は環境変数で設定できるようにする。
+  - `JETSTREAM_RELAY_URL`:中継
+  - `JETSTREAM_PUBLIC_URLS`:公開 Jetstream。カンマ区切りで並べた順に試す。
 - 旧 namespace の `fm.teal.alpha.feed.play` は、2026-07 以降に新しく作られることはほぼないので購読しない。
 - 検討した代替案:
+  - 公開 Jetstream に常時直接つなぐ → 自宅の外向き接続が bot ごとに増えるため、中継を優先する。
+  - 中継に `wantedDids` と `cursor` を実装してもらう → 中継は他の bot と共有しているので、変更の影響範囲を広げない。
   - 自宅サーバーで、各利用者の PDS を 1 分ごとに `listRecords` する → 利用者数に比例して PDS への問い合わせが増えるため不採用。
   - Durable Object で WebSocket を張る → 自宅サーバーはすでに常時動いているので、費用と複雑さが増えるだけになり不採用。
 
@@ -104,13 +130,15 @@
 | `/1/submit-listens`、`/1/validate-token` | Workers(Pages Functions)→ 利用者の PDS |
 | `maybeAutoPost`(判定・投稿・share 作成) | Workers → 利用者の PDS / Bluesky |
 | トークンの管理 | Workers → PostgREST |
-| Jetstream の購読 | 自宅サーバー → Workers の `/api/auto-post` |
+| Jetstream の購読 | 自宅サーバー(平常時は LAN の中継、補填と非常時は公開 Jetstream)→ Workers の `/api/auto-post` |
 | Hot・統計キャッシュの更新 | 自宅サーバー(変更なし) |
 
 ## Risks / Trade-offs
 
 - [`waitUntil` の中で投稿が失敗すると再試行されない] → 再生記録は残るので、データは失われない。失敗はログで把握する。
 - [自宅サーバーが止まると、検知経由の自動投稿が止まる] → 受け口経由は影響を受けない。再起動時は cursor から再開し、1 時間以内の再生は取りこぼさない。
+- [中継(192.168.1.200)が止まる] → 公開 Jetstream への直接接続に自動で切り替える。中継は他の bot と共有しているので、止まれば他の bot の監視でも気づける。
+- [中継が「接続は生きているのに遅れて配る」状態になる] → 自動投稿が遅れるだけで、記録は失われない。気づいた時点で再起動すれば、キャッチアップで補われる。
 - [公開 Jetstream の提供が止まる、または仕様が変わる] → 接続先を設定で切り替えられるようにする。
 - [受け口にトークンを総当たりで試される] → トークンは 32 バイトの乱数なので総当たりは現実的でない。必要になれば Cloudflare の WAF でレート制限をかける。
 - [`import` で他人の過去データを大量に送られる] → トークンを持つ本人の PDS にしか書けず、PDS 自体のレート制限もかかる。
@@ -129,4 +157,5 @@
 
 ## Open Questions
 
-- Jetstream の接続先(us-east か us-west か)は、自宅サーバーからの遅延を見て実装時に決める。
+- 公開 Jetstream の候補の並び順(us-east と us-west)は、自宅サーバーからの遅延を見て実装時に決める。
+- 中継の独自 `cursor` 欄で再送できるかは未確認。できると分かれば、キャッチアップを中継に寄せられる。
