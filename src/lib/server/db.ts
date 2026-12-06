@@ -265,9 +265,10 @@ export async function findScrobbleTokenByHash(tokenHash: string): Promise<Scrobb
 const TOKEN_TOUCH_INTERVAL_MS = 60 * 60 * 1000;
 
 /** Update last_used_at, at most once an hour per token, to keep DB writes down. */
-export async function touchScrobbleToken(row: ScrobbleTokenRow, now = Date.now()): Promise<void> {
+export async function touchScrobbleToken(row: ScrobbleTokenRow, tokenHash: string, now = Date.now()): Promise<void> {
   if (row.last_used_at && now - new Date(row.last_used_at).getTime() < TOKEN_TOUCH_INTERVAL_MS) return;
-  await pgFetch(`${env.POSTGREST_URL}/scrobble_tokens?did=eq.${encodeURIComponent(row.did)}`, {
+  const token = new URLSearchParams({ did: `eq.${row.did}`, token_hash: `eq.${tokenHash}` });
+  await pgFetch(`${env.POSTGREST_URL}/scrobble_tokens?${token}`, {
     method: 'PATCH',
     headers: writeHeaders(),
     body: JSON.stringify({ last_used_at: new Date(now).toISOString() }),

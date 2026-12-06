@@ -37,9 +37,13 @@ export function preflight(): Response {
   return new Response(null, { status: 204, headers: CORS_HEADERS });
 }
 
-export async function lookupToken(token: string | null): Promise<ScrobbleTokenRow | null> {
+type AuthenticatedScrobbleToken = ScrobbleTokenRow & { tokenHash: string };
+
+export async function lookupToken(token: string | null): Promise<AuthenticatedScrobbleToken | null> {
   if (!token) return null;
-  return findScrobbleTokenByHash(await hashScrobbleToken(token));
+  const tokenHash = await hashScrobbleToken(token);
+  const row = await findScrobbleTokenByHash(tokenHash);
+  return row && { ...row, tokenHash };
 }
 
 /** Run after the response when the platform allows it (Workers), else inline. */
@@ -53,8 +57,8 @@ export function background(event: RequestEvent, task: Promise<unknown>): Promise
   else return guarded;
 }
 
-export function touchInBackground(event: RequestEvent, row: ScrobbleTokenRow): void {
-  void background(event, touchScrobbleToken(row));
+export function touchInBackground(event: RequestEvent, row: AuthenticatedScrobbleToken): void {
+  void background(event, touchScrobbleToken(row, row.tokenHash));
 }
 
 /**

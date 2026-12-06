@@ -37,16 +37,15 @@ export const POST: RequestHandler = async (event) => {
   const parsed = parseSubmitListens(body, receivedAt);
   if (!parsed.ok) return lbError(400, parsed.error);
 
-  touchInBackground(event, row);
   const did = row.did;
+  const agent = await agentFor(event, did);
+  if (agent instanceof Response) return agent;
+  touchInBackground(event, row);
   const settings = await getSession(did).catch(() => null);
 
   // Resubmission after a client-side timeout: answer ok, write nothing.
   const key = parsed.listenType === 'single' ? scrobbleKey(parsed.listens[0]) : null;
   if (key && settings?.last_scrobble_key === key) return lbJson(OK);
-
-  const agent = await agentFor(event, did);
-  if (agent instanceof Response) return agent;
 
   try {
     if (parsed.listenType === 'playing_now') {
