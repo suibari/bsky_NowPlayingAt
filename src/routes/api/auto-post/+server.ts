@@ -6,10 +6,10 @@ import { createSessionOAuthClient, restoreOAuthSession } from '$lib/server/oauth
 import { getSession } from '$lib/server/db';
 import { resolveArtworkUrl } from '$lib/server/artwork';
 import { processImage } from '$lib/server/image';
+import { createPlay } from '$lib/server/plays';
 
 const SITE_ORIGIN = 'https://nowplayingat.suibari.com';
 const SITE_LABEL = 'なうぷれあっと';
-const NSID_HISTORY = 'com.suibari.nowplayingat.history';
 
 export const POST: RequestHandler = async (event) => {
   // Verify shared secret
@@ -18,7 +18,8 @@ export const POST: RequestHandler = async (event) => {
     throw error(401, 'Unauthorized');
   }
 
-  const { did, artist, title, album, genres, skipPost } = await event.request.json();
+  // `genres` from older pollers is ignored: teal plays carry no genre (see artist_genres).
+  const { did, artist, title, album, skipPost } = await event.request.json();
   if (!did || !artist || !title) throw error(400, 'did, artist, title required');
 
   const warnings: string[] = [];
@@ -75,28 +76,20 @@ export const POST: RequestHandler = async (event) => {
     postRes = await agent.post(postRecord);
   }
 
-  // Also record to PDS history (non-fatal)
+  // Record the play in the user's PDS as a teal play. A share record (post URI
+  // + artwork) is added only when we actually posted to Bluesky.
   try {
-    await agent.com.atproto.repo.createRecord({
-      repo: did,
-      collection: NSID_HISTORY,
-      record: {
-        $type: NSID_HISTORY,
-        provider: 'lastfm',
-        track: title,
-        artist,
-        album: album ?? undefined,
-        img: artworkUrl ?? undefined,
-        imgBlob: thumbBlob ?? undefined,
-        genres: Array.isArray(genres) && genres.length ? genres : undefined,
-        postUri: postRes?.uri ?? undefined,
-        postedAt: new Date().toISOString(),
-      },
-    });
+    const created = await createPlay(
+      agent,
+      did,
+      { track: title, artist, album: album ?? undefined, playedAt: new Date(), agentNote: 'auto-post' },
+      postRes ? { postUri: postRes.uri, img: artworkUrl ?? undefined, imgBlob: thumbBlob ?? undefined } : undefined,
+    );
+    if (created.shareError) warnings.push(`share: ${created.shareError}`);
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
-    console.warn('[auto-post] history record failed:', e);
-    warnings.push(`history: ${msg}`);
+    console.warn('[auto-post] play record failed:', e);
+    warnings.push(`play: ${msg}`);
   }
 
   return json({ ok: true, warnings: warnings.length ? warnings : undefined });
