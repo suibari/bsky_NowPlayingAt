@@ -80,6 +80,8 @@ export interface PlayView {
   sortTime: number;
   /** submissionClientAgent for teal plays, 'nowplayingat' for legacy ones. */
   clientAgent?: string;
+  /** A NowPlayingAt play merged into this representative during deduplication. */
+  includesNowPlayingAtPlay?: true;
 }
 
 // ---------------------------------------------------------------------------
@@ -100,8 +102,8 @@ export function isOwnClientAgent(agent: string | undefined): boolean {
  * and plays it wrote (manual, or received with a scrobbler token). Plays other
  * teal apps recorded are shown on profiles but left out of site-wide stats.
  */
-export function isNowPlayingAtPlay(p: Pick<PlayView, 'source' | 'clientAgent'>): boolean {
-  return p.source === 'legacy' || isOwnClientAgent(p.clientAgent);
+export function isNowPlayingAtPlay(p: Pick<PlayView, 'source' | 'clientAgent' | 'includesNowPlayingAtPlay'>): boolean {
+  return p.source === 'legacy' || isOwnClientAgent(p.clientAgent) || p.includesNowPlayingAtPlay === true;
 }
 
 function clientIdOf(agent: string | undefined): string {
@@ -266,6 +268,13 @@ function inheritLegacy(teal: PlayView, legacy: PlayView): PlayView {
   };
 }
 
+function keepPlayOrigin(representative: PlayView, duplicate: PlayView): PlayView {
+  if (isNowPlayingAtPlay(duplicate) && !isNowPlayingAtPlay(representative)) {
+    return { ...representative, includesNowPlayingAtPlay: true };
+  }
+  return representative;
+}
+
 /** Preference among duplicate teal plays: shared > written by us > first seen. */
 function preferTeal(a: PlayView, b: PlayView): PlayView {
   if (!!a.shareUri !== !!b.shareUri) return a.shareUri ? a : b;
@@ -307,7 +316,7 @@ export function dedupePlays(plays: PlayView[]): PlayView[] {
       if (!p || p.source !== 'legacy') continue;
       const t = tealBySecond.get(Math.floor(playedMs(p)! / 1000));
       if (t == null || !out[t]) continue;
-      out[t] = inheritLegacy(out[t]!, p);
+      out[t] = keepPlayOrigin(inheritLegacy(out[t]!, p), p);
       out[i] = null;
     }
     // Teal ↔ teal (rules 2 and 3).
@@ -325,11 +334,8 @@ export function dedupePlays(plays: PlayView[]): PlayView[] {
         const dup = sameClient ? diff === 0 : diff <= CROSS_CLIENT_WINDOW_MS;
         if (!dup) continue;
         const keep = preferTeal(pa, pb);
-        if (keep === pa) out[ib] = null;
-        else {
-          out[ia] = pb;
-          out[ib] = null;
-        }
+        out[ia] = keepPlayOrigin(keep, keep === pa ? pb : pa);
+        out[ib] = null;
       }
     }
   }
