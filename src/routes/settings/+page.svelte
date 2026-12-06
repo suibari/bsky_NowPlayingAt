@@ -8,6 +8,7 @@
   import { t } from "$lib/i18n";
   import LangToggle from "$lib/components/LangToggle.svelte";
   import SetupHelpModal from "$lib/components/SetupHelpModal.svelte";
+  import ScrobbleTokenCard from "$lib/components/ScrobbleTokenCard.svelte";
 
   let lastfmUsername = "";
   let autoEnabled = false;
@@ -208,8 +209,11 @@
             </div>
           </div>
 
-          <div class="flex items-center justify-between">
-            <span class="text-sm text-gray-400">{$t('settings.autopost.toggle')}</span>
+          <div class="flex items-center justify-between gap-4">
+            <div>
+              <span class="text-sm text-gray-400">{$t('settings.autopost.toggle')}</span>
+              <p class="text-xs text-gray-600 mt-0.5">{$t('settings.autopost.toggle.hint')}</p>
+            </div>
             <button
               on:click={() => (autoEnabled = !autoEnabled)}
               class="relative inline-flex h-6 w-11 items-center rounded-full transition-colors {autoEnabled ? 'bg-green-500' : 'bg-gray-600'}"
@@ -260,7 +264,10 @@
         </div>
       </div>
 
-      <!-- 2. Language -->
+      <!-- 2. Scrobbler token (ListenBrainz-compatible endpoint) -->
+      <ScrobbleTokenCard />
+
+      <!-- 3. Language -->
       <div class="bg-gray-900 border border-gray-800 rounded-xl p-6">
         <div class="flex items-center gap-3 mb-4">
           <Globe size={22} class="text-green-400" />
@@ -272,7 +279,7 @@
         </div>
       </div>
 
-      <!-- 3. Sign Out -->
+      <!-- 4. Sign Out -->
       <div class="bg-gray-900 border border-gray-800 rounded-xl p-6">
         <button
           on:click={handleSignOut}
