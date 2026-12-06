@@ -7,7 +7,7 @@ import type { ReactionRecord, ConstellationRecord, PlaylistRecord } from './sche
 import { recommendSongKey, normalizeArtist } from './normalize.js';
 import { songKey, artistShard, ARTIST_INDEX_SHARDS } from '../../shared/keys.js';
 import type { ArtistIndex as SharedArtistIndex, UserStatsIndex as SharedUserStatsIndex } from '../../shared/kvTypes.js';
-import { artworkUrlFor, listPlays, type ListFn, type RawRecord } from '../../shared/plays.js';
+import { artworkUrlFor, isNowPlayingAtPlay, listPlays, type ListFn, type RawRecord } from '../../shared/plays.js';
 import { fillGenres, getGenreCache, pickArtistsToFill } from './genres.js';
 import { genreSource } from './genreSource.js';
 import { normalizeGenres } from './ollama.js';
@@ -331,10 +331,16 @@ export async function scanAllHistory(): Promise<ScanResult> {
           const iso: string = v.postedAt || v.createdAt || '';
           const ts = iso ? new Date(iso).getTime() : NaN;
 
-          totalPlays++;
-          if (!isNaN(ts) && ts >= dailyCutoff) {
-            const key = dayKeyJST(iso);
-            if (key) daily[key] = (daily[key] ?? 0) + 1;
+          // Site-wide counts (play counter, artist pages) cover only plays that
+          // came through NowPlayingAt; the per-user aggregate covers every play,
+          // matching what the profile lists.
+          const sitewide = isNowPlayingAtPlay(p);
+          if (sitewide) {
+            totalPlays++;
+            if (!isNaN(ts) && ts >= dailyCutoff) {
+              const key = dayKeyJST(iso);
+              if (key) daily[key] = (daily[key] ?? 0) + 1;
+            }
           }
 
           // --- per-user ---
@@ -380,6 +386,7 @@ export async function scanAllHistory(): Promise<ScanResult> {
           }
 
           // --- cross-user artist index ---
+          if (!sitewide) continue;
           let a = artistAcc.get(ak);
           if (!a) {
             a = { n: v.artist, nameAt: iso, p: 0, listeners: new Map(), tracks: new Map() };

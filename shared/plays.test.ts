@@ -9,6 +9,7 @@ import {
   fromLegacyHistory,
   fromTealPlay,
   isOwnClientAgent,
+  isNowPlayingAtPlay,
   listPlays,
   NSID_LEGACY_HISTORY,
   playRkey,
@@ -307,5 +308,15 @@ describe('record builders', () => {
   test('buildShareRecord drops empty fields', () => {
     const rec = buildShareRecord({ uri: 'at://x', cid: 'c' }, { comment: '  ', links: { spotify: undefined } }, new Date(T0));
     expect(rec).toEqual({ $type: NSID_SHARE, subject: { uri: 'at://x', cid: 'c' }, createdAt: new Date(T0).toISOString() });
+  });
+});
+
+describe('isNowPlayingAtPlay', () => {
+  test('legacy, own and ingested plays count; other clients do not', () => {
+    expect(isNowPlayingAtPlay({ source: 'legacy', clientAgent: 'nowplayingat' })).toBe(true);
+    expect(isNowPlayingAtPlay({ source: 'teal', clientAgent: buildClientAgent('migrated') })).toBe(true);
+    expect(isNowPlayingAtPlay({ source: 'teal', clientAgent: buildClientAgent('via Web Scrobbler') })).toBe(true);
+    expect(isNowPlayingAtPlay({ source: 'teal', clientAgent: 'piper/v0.1.0' })).toBe(false);
+    expect(isNowPlayingAtPlay({ source: 'teal-alpha', clientAgent: undefined })).toBe(false);
   });
 });
