@@ -5,6 +5,7 @@ import { getDid } from '$lib/server/session';
 import { createSessionOAuthClient } from '$lib/server/oauth';
 import { playUrl } from '$lib/playLink';
 import { processImage } from '$lib/server/image';
+import { fetchArtworkImage } from '$lib/server/artworkImage';
 
 export const POST: RequestHandler = async (event) => {
   const did = getDid(event);
@@ -27,9 +28,9 @@ export const POST: RequestHandler = async (event) => {
 
   // Upload thumbnail
   let thumbBlob = undefined;
-  if (track.artworkUrl) {
+  if (typeof track.artworkUrl === 'string') {
     try {
-      const res = await fetch(track.artworkUrl.replace('100x100', '600x600'));
+      const res = await fetchArtworkImage(track.artworkUrl.replace('100x100', '600x600'));
       if (res.ok) {
         const { blob } = await processImage(await res.blob());
         const uploadRes = await agent.uploadBlob(blob, { encoding: 'image/jpeg' });

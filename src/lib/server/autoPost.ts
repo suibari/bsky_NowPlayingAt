@@ -6,6 +6,7 @@ import { Agent, RichText } from '@atproto/api';
 import { getSession, markAutoPosted, type UserSession } from '$lib/server/db';
 import { resolveArtworkUrl } from '$lib/server/artwork';
 import { processImage } from '$lib/server/image';
+import { fetchArtworkImage } from '$lib/server/artworkImage';
 import { createShare } from '$lib/server/plays';
 import { decideAutoPost, type AutoPostDecision, type PlaySourceKind } from '$shared/autoPostRules';
 import type { StrongRef, TealPlayRecord } from '$shared/teal';
@@ -65,7 +66,7 @@ export async function maybeAutoPost(req: AutoPostRequest): Promise<AutoPostResul
   let thumbBlob: unknown;
   if ((settings?.attach_image ?? true) && artworkUrl) {
     try {
-      const res = await fetch(artworkUrl);
+      const res = await fetchArtworkImage(artworkUrl);
       if (res.ok) {
         const { blob } = await processImage(await res.blob(), isYouTube);
         thumbBlob = (await agent.uploadBlob(blob, { encoding: 'image/jpeg' })).data.blob;
