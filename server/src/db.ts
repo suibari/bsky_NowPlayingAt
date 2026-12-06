@@ -40,3 +40,33 @@ export async function getHiddenFromFeedDids(): Promise<string[]> {
   );
   return res.rows.map(r => r.did);
 }
+
+// --- artist_genres (artist-level genre cache, see genres.ts) ---
+
+export interface ArtistGenreRow {
+  artist_key: string;
+  genres: string[];
+  status: 'ok' | 'none' | 'error';
+  fetched_at: string;
+}
+
+export async function loadArtistGenres(): Promise<ArtistGenreRow[]> {
+  const res = await pool.query<ArtistGenreRow>(
+    'SELECT artist_key, genres, status, fetched_at FROM nowplayingat.artist_genres'
+  );
+  return res.rows;
+}
+
+export async function upsertArtistGenres(rows: ArtistGenreRow[]): Promise<void> {
+  if (rows.length === 0) return;
+  // Rows travel as one JSON array: genre lists differ in length, which a
+  // text[][] parameter (rectangular only) cannot carry.
+  await pool.query(
+    `INSERT INTO nowplayingat.artist_genres (artist_key, genres, status, fetched_at)
+     SELECT x.artist_key, x.genres, x.status, x.fetched_at
+     FROM jsonb_to_recordset($1::jsonb) AS x(artist_key text, genres text[], status text, fetched_at timestamptz)
+     ON CONFLICT (artist_key) DO UPDATE
+       SET genres = excluded.genres, status = excluded.status, fetched_at = excluded.fetched_at`,
+    [JSON.stringify(rows)]
+  );
+}

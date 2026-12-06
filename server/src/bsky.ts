@@ -8,6 +8,12 @@ import { recommendSongKey, normalizeArtist } from './normalize.js';
 import { songKey, artistShard, ARTIST_INDEX_SHARDS } from '../../shared/keys.js';
 import type { ArtistIndex as SharedArtistIndex, UserStatsIndex as SharedUserStatsIndex } from '../../shared/kvTypes.js';
 import { artworkUrlFor, listPlays, type ListFn, type RawRecord } from '../../shared/plays.js';
+import { fillGenres, getGenreCache, pickArtistsToFill, type GenreSource } from './genres.js';
+import { getGenreTags } from './lastfm.js';
+import { normalizeGenres } from './ollama.js';
+
+// Where artist genres come from. remove-lastfm swaps this for MusicBrainz/Discogs.
+const genreSource: GenreSource = (artist, sampleTitle) => getGenreTags(artist, sampleTitle ?? '');
 
 /** listRecords against a user's PDS, shaped for shared/plays. */
 function pdsListFn(pdsAgent: Agent, did: string): ListFn {
@@ -291,6 +297,7 @@ export async function scanAllHistory(): Promise<ScanResult> {
 
   const artistAcc = new Map<string, ArtistAcc>();
   const userAcc = new Map<string, UserAcc>();
+  const genreCache = await getGenreCache(0);
 
   const batches: string[][] = [];
   for (let i = 0; i < userDids.length; i += STATS_BATCH_SIZE) {
@@ -339,7 +346,12 @@ export async function scanAllHistory(): Promise<ScanResult> {
           if (rkey > u.rkey) u.rkey = rkey;
           if (!isNaN(ts)) u.hourlyUtc[new Date(ts).getUTCHours()]++;
 
-          const genres: string[] = Array.isArray(v.genres) ? v.genres : (v.genre ? [v.genre] : []);
+          // Legacy records carry their own genres (and seed the artist cache);
+          // teal plays have none, so fall back to the artist-level cache.
+          const ownGenres: string[] = Array.isArray(v.genres) ? v.genres : (v.genre ? [v.genre] : []);
+          const genreKey = normalizeArtist(v.artist);
+          if (ownGenres.length) genreCache.seed(genreKey, ownGenres);
+          const genres = ownGenres.length ? ownGenres : genreCache.genresFor(genreKey);
           for (const g of genres) {
             const gk = String(g).trim().toLowerCase();
             if (gk) u.genreFreq[gk] = (u.genreFreq[gk] ?? 0) + 1;
@@ -399,6 +411,17 @@ export async function scanAllHistory(): Promise<ScanResult> {
       if (u.total > 0) userAcc.set(did, u);
     }));
   }
+
+  // Top up the artist genre cache; results count from the next scan on.
+  const candidates = [...artistAcc].map(([key, a]) => ({
+    key,
+    name: a.n,
+    sampleTitle: [...a.tracks.values()][0]?.r?.track,
+    plays: a.p,
+  }));
+  const picks = pickArtistsToFill(candidates, (k) => genreCache.get(k), Date.now());
+  const filled = await fillGenres(genreCache, picks, genreSource, normalizeGenres);
+  if (picks.length) console.log(`[genres] filled ${picks.length}:`, filled);
 
   const updatedAt = Date.now();
   return {
@@ -546,6 +569,7 @@ async function getPostLikesDetailed(
 }
 
 export async function getHotContent() {
+  const hotGenreCache = await getGenreCache();
   const backlinks = await getBacklinks(HUB_REF, `${NSID_CONFIG}:hubRef`);
   const uniqueDids = new Set(backlinks.map(b => b.did));
 
@@ -774,7 +798,8 @@ export async function getHotContent() {
             if (rk) {
               const prof = profileFor(did);
               prof.songKeys.add(rk);
-              const gs: string[] = Array.isArray(v.genres) ? v.genres : (v.genre ? [v.genre] : []);
+              const ownGs: string[] = Array.isArray(v.genres) ? v.genres : (v.genre ? [v.genre] : []);
+              const gs = ownGs.length ? ownGs : hotGenreCache.genresFor(normalizeArtist(v.artist));
               for (const g of gs) {
                 const gk = String(g).trim().toLowerCase();
                 if (gk) prof.genreFreq[gk] = (prof.genreFreq[gk] || 0) + 1;
