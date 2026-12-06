@@ -1,0 +1,44 @@
+schema: spec-driven
+
+context: |
+  Language: ja
+  All artifacts must be written in ja.
+  Keep OpenSpec structural headings and SHALL/MUST keywords in English.
+
+  ## プロダクト
+  なうぷれあっと (bsky-nowplayingat): Bluesky / AT Protocol 上で「いま聴いている曲」を
+  記録・共有する個人運営の無料サービス。主な利用者は日本語話者。
+  差別化の軸は「記録」ではなく「共有・会話」(Bluesky 自動投稿、リアクション、
+  プレイリスト、フォロー中ユーザーの再生、Hot ランキング、日本語/アニソン対応)。
+
+  ## 構成
+  - Web: SvelteKit (Svelte) を Cloudflare Pages/Workers で配信 (wrangler.toml, KV: CACHE)。
+    サーバー処理は src/routes/api/**/+server.ts、共通ロジックは src/lib/server/。
+  - 自宅サーバー: server/ (Node, systemd: bsky-nowplayingat-poller.service)。
+    現状は Last.fm ポーリングと Hot/統計キャッシュ更新を担当。
+  - DB: PostgreSQL を PostgREST 経由で利用 (Cloudflare Access 越し, schema: nowplayingat)。
+    OAuth セッション・ユーザー設定を保持。DDL は db/。
+  - 認証: ATProto OAuth (confidential client)。ローカルは loopback public client。
+  - ユーザーデータは各ユーザーの PDS に独自 lexicon で保存:
+    com.suibari.nowplayingat.{history,config,reaction,playlist,profile} (src/lib/schema.ts, server/src/schema.ts)。
+  - 外部 API: Discogs (検索), iTunes, Deezer / MusicBrainz / CAA / YouTube (アートワーク),
+    Constellation (backlink 集計), Ollama (ジャンル正規化, 自宅)。
+
+  ## 制約・方針
+  - Last.fm API は 2026-12-01 から Pro 契約必須となったため、依存を全廃する。
+  - 再生記録は teal.fm の lexicon (fm.teal.feed.play 等) に寄せる。
+    fm.teal.alpha.* は 2026-07 に廃止済みだが、読み取りは両 namespace に対応すること。
+  - 利用者データの欠損を起こさない (既存 PDS レコードは削除しない)。
+  - 個人運営のため運用コストと常時稼働コンポーネントを最小化する。Cloudflare で完結できるものは寄せる。
+
+rules:
+  proposal:
+    - Always state what is out of scope
+    - State impact on existing users (re-auth, data migration, visible behavior changes)
+  specs:
+    - When a requirement reads or writes PDS records, name the exact NSID(s)
+  design:
+    - State where each component runs (Cloudflare Workers / home server / user's PDS)
+    - Describe failure and retry behavior for external calls (PDS, Bluesky, metadata APIs)
+  tasks:
+    - Keep each task small enough to verify independently
