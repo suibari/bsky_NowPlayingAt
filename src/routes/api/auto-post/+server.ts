@@ -5,6 +5,7 @@ import { Agent } from '@atproto/api';
 import { createSessionOAuthClient, restoreOAuthSession } from '$lib/server/oauth';
 import { claimDetectedUri } from '$lib/server/db';
 import { maybeAutoPost } from '$lib/server/autoPost';
+import { hasServiceAuthorization } from '$lib/server/serviceAuth';
 import { NSID_TEAL_PLAY, type TealPlayRecord } from '$shared/teal';
 
 // Called by the home server's Jetstream detection with a teal play another
@@ -12,8 +13,7 @@ import { NSID_TEAL_PLAY, type TealPlayRecord } from '$shared/teal';
 // recorded here; the play is only put through the auto-post decision, once
 // per URI (Jetstream catch-up replays overlap).
 export const POST: RequestHandler = async (event) => {
-  const auth = event.request.headers.get('Authorization');
-  if (!auth || auth !== `Bearer ${env.NOWPLAYINGAT_SHARED_SECRET}`) {
+  if (!hasServiceAuthorization(event.request, env.NOWPLAYINGAT_SHARED_SECRET)) {
     throw error(401, 'Unauthorized');
   }
 
