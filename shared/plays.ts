@@ -95,6 +95,15 @@ export function isOwnClientAgent(agent: string | undefined): boolean {
   return !!agent && agent.startsWith(`${NPAT_CLIENT}/`);
 }
 
+/**
+ * True for plays that came through NowPlayingAt: legacy history, copies of it,
+ * and plays it wrote (manual, or received with a scrobbler token). Plays other
+ * teal apps recorded are shown on profiles but left out of site-wide stats.
+ */
+export function isNowPlayingAtPlay(p: Pick<PlayView, 'source' | 'clientAgent'>): boolean {
+  return p.source === 'legacy' || isOwnClientAgent(p.clientAgent);
+}
+
 function clientIdOf(agent: string | undefined): string {
   if (!agent) return 'unknown';
   const slash = agent.indexOf('/');
