@@ -27,9 +27,9 @@
 
 ## 5. 検知(自宅サーバー)
 
-- [ ] 5.1 `server/src/jetstream.ts` を実装する。中継への接続、受信側での DID の絞り込み(利用者の集合は 5 分ごとに更新)、create だけを拾う絞り込み、自分の `submissionClientAgent` の除外、`time_us` の 10 秒ごとの保存、起動時・再接続時の公開 Jetstream によるキャッチアップ(1 時間以内)、指数バックオフでの再接続、中継が使えない場合の公開 Jetstream への切り替え、接続先の設定化を含む(確認: ローカル環境で、他のクライアントを装って PDS に play を作ると `/api/auto-post` が呼ばれ、なうぷれあっとの識別子付きの play では呼ばれない。中継の URL を無効にすると公開 Jetstream に切り替わる)
-- [ ] 5.2 `server/src/index.ts` から Last.fm のポーリング(`tick`)を外し、Jetstream の購読を起動する。Hot・統計キャッシュの更新は残す(確認: `--stats-only` の挙動が変わらず、通常起動で Jetstream に接続したことがログで分かる)
-- [ ] 5.3 自宅サーバーを停止・再起動しても、停止中に作られた 1 時間以内の再生が判定されることを確認する(確認: 手順と結果を `verification.md` に記録する)
+- [x] 5.1 `server/src/jetstream.ts` を実装する。中継への接続、受信側での DID の絞り込み(利用者の集合は 5 分ごとに更新)、create だけを拾う絞り込み、自分の `submissionClientAgent` の除外、`time_us` の 10 秒ごとの保存、起動時・再接続時の公開 Jetstream によるキャッチアップ(1 時間以内)、指数バックオフでの再接続、中継が使えない場合の公開 Jetstream への切り替え、接続先の設定化を含む(確認: ローカル環境で、他のクライアントを装って PDS に play を作ると `/api/auto-post` が呼ばれ、なうぷれあっとの識別子付きの play では呼ばれない。中継の URL を無効にすると公開 Jetstream に切り替わる)
+- [x] 5.2 `server/src/index.ts` から Last.fm のポーリング(`tick`)を外し、Jetstream の購読を起動する。Hot・統計キャッシュの更新は残す(確認: `--stats-only` の挙動が変わらず、通常起動で Jetstream に接続したことがログで分かる)
+- [x] 5.3 自宅サーバーを停止・再起動しても、停止中に作られた 1 時間以内の再生が判定されることを確認する(確認: 手順と結果を `verification.md` に記録する)
 
 ## Workflow follow-up
 
