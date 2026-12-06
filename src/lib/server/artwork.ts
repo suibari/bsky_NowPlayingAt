@@ -11,12 +11,10 @@ export interface ArtworkResult {
 }
 
 const SEARCH_TIMEOUT_MS = 8000;
-const LOOKUP_TIMEOUT_MS = 15000;
+const CATALOG_TIMEOUT_MS = 15000;
 const MAX_QUERY_LENGTH = 256;
 const MAX_JSON_BYTES = 512 * 1024;
 const MAX_CANDIDATES = 25;
-const MAX_RELEASES = 3;
-const RELEASE_ID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 export function isArtworkQueryWithinLimit(artist: string, title: string, album?: string): boolean {
   return artist.length <= MAX_QUERY_LENGTH && title.length <= MAX_QUERY_LENGTH &&
@@ -153,7 +151,7 @@ export async function resolveArtworkUrl(
   album: string | undefined,
 ): Promise<ArtworkResult> {
   if (!isArtworkQueryWithinLimit(artist, title, album)) return { artworkUrl: undefined };
-  const signal = AbortSignal.timeout(LOOKUP_TIMEOUT_MS);
+  const signal = AbortSignal.timeout(CATALOG_TIMEOUT_MS);
   // 1. Catalog search, only accepting results that match the song
   const catalog = await catalogArtwork({ artist, title, album }, signal);
   if (catalog.imageUrl) return { artworkUrl: catalog.imageUrl };
@@ -161,20 +159,19 @@ export async function resolveArtworkUrl(
   // 2. MusicBrainz recording search → Cover Art Archive
   try {
     const mbQuery = encodeURIComponent(`recording:"${title}" AND artist:"${artist}"`);
-    const mbData = await getJson(
+    const mbRes = await fetch(
       `https://musicbrainz.org/ws/2/recording/?query=${mbQuery}&fmt=json&limit=1&inc=releases`,
-      signal,
-      { 'User-Agent': MB_UA },
+      { headers: { 'User-Agent': MB_UA } },
     );
-    const releases: Array<{ id: string }> = mbData?.recordings?.[0]?.releases ?? [];
-    for (const release of releases.slice(0, MAX_RELEASES)) {
-      if (typeof release?.id !== 'string' || !RELEASE_ID.test(release.id)) continue;
-      for (const variant of ['front-500', 'front'] as const) {
-        signal.throwIfAborted();
-        const caaRes = await fetch(`https://coverartarchive.org/release/${release.id}/${variant}`, { signal });
-        await caaRes.body?.cancel().catch(() => {});
-        if (caaRes.ok && caaRes.headers.get('content-type')?.startsWith('image/')) {
-          return { artworkUrl: caaRes.url };
+    if (mbRes.ok) {
+      const mbData = await mbRes.json();
+      const releases: Array<{ id: string }> = mbData?.recordings?.[0]?.releases ?? [];
+      for (const release of releases) {
+        for (const variant of ['front-500', 'front'] as const) {
+          const caaRes = await fetch(`https://coverartarchive.org/release/${release.id}/${variant}`);
+          if (caaRes.ok && caaRes.headers.get('content-type')?.startsWith('image/')) {
+            return { artworkUrl: caaRes.url };
+          }
         }
       }
     }
@@ -183,17 +180,21 @@ export async function resolveArtworkUrl(
   }
 
   // 3. YouTube Data API v3 (Last resort)
-  if (env.YOUTUBE_API_KEY && !signal.aborted) {
+  if (env.YOUTUBE_API_KEY) {
     try {
       const ytQuery = encodeURIComponent(`${artist} ${title}`);
-      const data = await getJson(
-        `https://www.googleapis.com/youtube/v3/search?part=snippet&q=${ytQuery}&type=video&maxResults=1&key=${encodeURIComponent(env.YOUTUBE_API_KEY)}`,
-        signal,
+      const ytRes = await fetch(
+        `https://www.googleapis.com/youtube/v3/search?part=snippet&q=${ytQuery}&type=video&maxResults=1&key=${env.YOUTUBE_API_KEY}`
       );
-      const snippet = data?.items?.[0]?.snippet;
-      const thumb = snippet?.thumbnails?.high?.url || snippet?.thumbnails?.medium?.url || snippet?.thumbnails?.default?.url;
-      if (thumb) {
-        return { artworkUrl: thumb, isYouTube: true };
+      if (ytRes.ok) {
+        const data = await ytRes.json();
+        if (data.items && data.items.length > 0) {
+          const snippet = data.items[0].snippet;
+          const thumb = snippet.thumbnails?.high?.url || snippet.thumbnails?.medium?.url || snippet.thumbnails?.default?.url;
+          if (thumb) {
+            return { artworkUrl: thumb, isYouTube: true };
+          }
+        }
       }
     } catch (e) {
       console.warn('[artwork] YouTube fetch failed:', e);

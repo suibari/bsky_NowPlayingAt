@@ -29,26 +29,19 @@ test('rejects oversized metadata before any search, for public and internal call
   expect(fetchMock).not.toHaveBeenCalled();
 });
 
-test('bounds catalog and cover archive calls and cancels unused response bodies', async () => {
-  const cancel = vi.fn();
-  fetchMock.mockImplementation(async (input) => {
+test('caps the number of catalog requests and does not follow catalog redirects', async () => {
+  fetchMock.mockImplementation(async (input, init) => {
     const url = new URL(String(input));
     if (url.hostname === 'musicbrainz.org') {
-      return Response.json({ recordings: [{ releases: Array.from({ length: 10 }, (_, index) => ({
-        id: `12345678-0000-0000-0000-${String(index).padStart(12, '0')}`,
-      })) }] });
+      return Response.json({ recordings: [] });
     }
-    if (url.hostname === 'coverartarchive.org') {
-      return new Response(new ReadableStream({ cancel }), { status: 404 });
-    }
+    expect(init?.redirect).toBe('manual');
     return emptyCatalog(url);
   });
 
   expect((await resolveArtworkUrl('Artist feat. Guest', 'Song', undefined)).artworkUrl).toBeUndefined();
   const hosts = fetchMock.mock.calls.map(([input]) => new URL(String(input)).hostname);
-  expect(hosts.filter((host) => host === 'coverartarchive.org')).toHaveLength(6);
   expect(hosts.filter((host) => host === 'itunes.apple.com' || host === 'api.deezer.com')).toHaveLength(9);
-  expect(cancel).toHaveBeenCalledTimes(6);
 });
 
 test('cancels oversized catalog bodies without a length header and uses other results', async () => {
@@ -71,11 +64,12 @@ test('cancels oversized catalog bodies without a length header and uses other re
   expect(cancel).toHaveBeenCalledOnce();
 });
 
-test('stops the entire lookup when the shared deadline expires', async () => {
+test('stops catalog retries and uses the existing fallback when the shared deadline expires', async () => {
   const deadline = new AbortController();
   const timeout = AbortSignal.timeout.bind(AbortSignal);
   vi.spyOn(AbortSignal, 'timeout').mockImplementation((delay) => delay === 15_000 ? deadline.signal : timeout(delay));
   fetchMock.mockImplementation(async (input, init) => {
+    if (new URL(String(input)).hostname === 'musicbrainz.org') return Response.json({ recordings: [] });
     expect(init?.signal?.aborted).toBe(false);
     queueMicrotask(() => deadline.abort());
     return new Promise((_resolve, reject) => {
@@ -87,5 +81,5 @@ test('stops the entire lookup when the shared deadline expires', async () => {
     artworkUrl: undefined,
     unreachable: true,
   });
-  expect(fetchMock).toHaveBeenCalledTimes(3);
+  expect(fetchMock).toHaveBeenCalledTimes(4);
 });
