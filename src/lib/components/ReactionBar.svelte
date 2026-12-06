@@ -81,7 +81,7 @@
   });
 
   async function loadReactions() {
-    // Auto-post (Last.fm) tracks have no trackUri => no subjectUri, but they
+    // Plays without a track link (e.g. from a scrobbler) have no trackUri => no subjectUri, but they
     // still have a postUri whose Bluesky likes we can show.
     if (!subjectUri && !postUri) return;
     loadingReactions = true;
@@ -325,7 +325,7 @@
         on:click={() => handleToggleReaction(rx.emoji)}
       >
         <div
-          class="flex items-center gap-1 bg-gray-800/80 rounded-full px-3 py-1 border border-gray-700 font-bold text-white shadow-sm cursor-pointer select-none hover:border-green-500/50 transition-colors"
+          class="flex items-center gap-1 bg-gray-800/80 rounded-full px-3 py-1 border border-gray-700 font-semibold text-white shadow-sm cursor-pointer select-none hover:border-green-500/50 transition-colors"
         >
           <span class="text-sm">{rx.emoji}</span>
           <span class="text-xs text-green-500 ml-1">{rx.users.length}</span>
@@ -339,7 +339,7 @@
               class="w-48 bg-gray-900 border border-gray-700 rounded-lg shadow-xl p-2 flex flex-col gap-1"
             >
               <div
-                class="text-xs text-gray-500 font-bold px-1 mb-1 border-b border-gray-800 pb-1"
+                class="text-xs text-gray-500 font-semibold px-1 mb-1 border-b border-gray-800 pb-1"
               >
                 Reacted by:
               </div>
@@ -358,7 +358,7 @@
                     <div class="w-5 h-5 rounded-full bg-gray-700"></div>
                   {/if}
                   <span
-                    class="text-xs font-bold text-white truncate group-hover/user:text-green-400"
+                    class="text-xs font-semibold text-white truncate group-hover/user:text-green-400"
                   >
                     {user.displayName || user.handle}
                   </span>
@@ -370,7 +370,7 @@
       </button>
     {/each}
   {:else}
-    <span class="text-xs text-gray-600 italic ml-1">No reactions yet</span>
+    <span class="text-xs text-gray-600 ml-1">No reactions yet</span>
   {/if}
 </div>
 

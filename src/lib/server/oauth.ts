@@ -4,6 +4,7 @@ import { OAuthClient } from '@atproto/oauth-client';
 import { error as svelteKitError } from '@sveltejs/kit';
 import type { RequestEvent } from '@sveltejs/kit';
 import { env } from '$env/dynamic/private';
+import { REQUIRED_SCOPE, missingScopes } from '$shared/oauthScope';
 import { JoseKey } from '@atproto/jwk-jose';
 import { AtprotoDohHandleResolver } from '@atproto-labs/handle-resolver';
 import {
@@ -36,7 +37,7 @@ import { clearDidCookie } from './session';
 }
 
 const PROD_ORIGIN = 'https://nowplayingat.suibari.com';
-const SCOPE = 'atproto blob:*/* repo:com.suibari.nowplayingat.config repo:com.suibari.nowplayingat.history repo:com.suibari.nowplayingat.playlist repo:com.suibari.nowplayingat.profile repo:com.suibari.nowplayingat.reaction repo:app.bsky.feed.post?action=create';
+const SCOPE = REQUIRED_SCOPE;
 
 // CF Workers can generate secp256k1 keys but cannot import them back for ECDSA
 // signing (SubtleCrypto only supports P-256/P-384/P-521). Sessions that contain
@@ -209,10 +210,30 @@ function makeClient(
   } as any);
 }
 
+/** Error message carried by the 403 when a session lacks a required scope. */
+export const REAUTH_REQUIRED = 'REAUTH_REQUIRED';
+
+/**
+ * Restore `sub`'s session for a write. Sessions granted before the current
+ * scope set (e.g. without the teal collections) are rejected with
+ * 403 REAUTH_REQUIRED before anything is written; the UI shows the
+ * re-sign-in prompt for that code.
+ */
+export async function restoreOAuthSession(client: OAuthClient, sub: string, event: RequestEvent) {
+  const session = await restoreOAuthSessionUnchecked(client, sub, event);
+  const { scope } = await session.getTokenInfo(false);
+  const missing = missingScopes(scope);
+  if (missing.length) {
+    console.warn('[oauth] session for', sub, 'lacks scopes:', missing.join(' '));
+    throw svelteKitError(403, REAUTH_REQUIRED);
+  }
+  return session;
+}
+
 // Wraps restore() to handle session errors that require re-authentication.
 // Pass `event` so that broken sessions also clear the browser `did` cookie,
 // forcing a clean sign-out without the user having to click sign-out manually.
-export async function restoreOAuthSession(client: OAuthClient, sub: string, event: RequestEvent) {
+async function restoreOAuthSessionUnchecked(client: OAuthClient, sub: string, event: RequestEvent) {
   // The library deletes a session (and dispatches a 'deleted' event) when its
   // refresh token is revoked/expired/invalid — i.e. the session is permanently
   // dead and the user must re-authenticate. Listen for that, scoped to this sub,

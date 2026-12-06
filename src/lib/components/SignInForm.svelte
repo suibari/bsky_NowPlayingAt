@@ -36,7 +36,7 @@
         id="handle"
         bind:value={handleInput}
         placeholder="username.bsky.social"
-        class="w-full bg-gray-900 border border-gray-700 rounded-xl pl-8 pr-4 py-3 text-white focus:ring-2 focus:ring-green-500 focus:outline-none transition-all placeholder-gray-600 shadow-inner"
+        class="w-full bg-gray-900 border border-gray-700 rounded-xl pl-8 pr-4 py-3 text-white focus:ring-2 focus:ring-green-500 focus:outline-none transition placeholder-gray-600 shadow-inner"
       />
     </div>
   </div>
@@ -44,7 +44,7 @@
   <button
     type="submit"
     disabled={isSigningIn}
-    class="w-full bg-green-500 hover:bg-green-400 text-black font-extrabold text-lg py-3.5 rounded-xl transition-all flex items-center justify-center gap-2 transform hover:scale-[1.02] active:scale-[0.98] disabled:opacity-70"
+    class="w-full bg-green-500 hover:bg-green-400 text-black font-semibold text-lg py-3.5 rounded-xl transition flex items-center justify-center gap-2 active:scale-[0.98] disabled:opacity-70"
   >
     {#if isSigningIn}
       <Loader2 class="animate-spin" size={22} /> {$t("redirect")}

@@ -8,7 +8,10 @@ export default defineConfig({
     // "localhost"), so serve dev on 127.0.0.1 as well: the OAuth callback then lands
     // on the same origin the session cookie was issued for.
     server: {
-        host: '127.0.0.1'
+        host: '127.0.0.1',
+        // `$shared` (code shared with the poller) lives outside src/; let the dev
+        // server serve it to the browser.
+        fs: { allow: ['shared'] }
     },
     plugins: [
         tailwindcss(),

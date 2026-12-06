@@ -52,7 +52,7 @@
         {/if}
       </div>
       <div>
-        <h1 class="text-3xl sm:text-4xl font-black text-white tracking-tight">{copy.title}</h1>
+        <h1 class="text-3xl sm:text-4xl font-semibold text-white tracking-tight">{copy.title}</h1>
         <p class="mt-2 text-sm text-gray-500">{copy.updatedLabel}: {copy.updatedAt}</p>
       </div>
     </div>
@@ -61,14 +61,14 @@
       <a
         href="/terms"
         aria-current={kind === 'terms' ? 'page' : undefined}
-        class="px-4 py-2 rounded-full text-sm font-bold no-underline transition-colors {kind === 'terms' ? 'bg-green-500 text-black' : 'bg-gray-900 text-gray-400 hover:text-white'}"
+        class="px-4 py-2 rounded-full text-sm font-semibold no-underline transition-colors {kind === 'terms' ? 'bg-green-500 text-black' : 'bg-gray-900 text-gray-400 hover:text-white'}"
       >
         {legalDocuments[$locale].terms.title}
       </a>
       <a
         href="/privacy"
         aria-current={kind === 'privacy' ? 'page' : undefined}
-        class="px-4 py-2 rounded-full text-sm font-bold no-underline transition-colors {kind === 'privacy' ? 'bg-green-500 text-black' : 'bg-gray-900 text-gray-400 hover:text-white'}"
+        class="px-4 py-2 rounded-full text-sm font-semibold no-underline transition-colors {kind === 'privacy' ? 'bg-green-500 text-black' : 'bg-gray-900 text-gray-400 hover:text-white'}"
       >
         {legalDocuments[$locale].privacy.title}
       </a>
@@ -80,7 +80,7 @@
       <div class="mt-10 space-y-10">
         {#each copy.sections as section}
           <section>
-            <h2 class="text-xl font-bold text-white border-l-2 border-green-500 pl-4">{section.title}</h2>
+            <h2 class="text-xl font-semibold text-white border-l-2 border-green-500 pl-4">{section.title}</h2>
             {#if section.paragraphs}
               <div class="mt-4 space-y-3 text-sm sm:text-base text-gray-300 leading-7">
                 {#each section.paragraphs as paragraph}
@@ -101,7 +101,7 @@
                 href="https://bsky.app/profile/suibari.com"
                 target="_blank"
                 rel="noopener noreferrer"
-                class="mt-4 inline-flex items-center gap-1.5 text-sm font-bold"
+                class="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold"
               >
                 @suibari.com <ExternalLink size={14} />
               </a>

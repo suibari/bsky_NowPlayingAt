@@ -397,9 +397,8 @@
     history = history.filter((_, i) => i !== idx);
 
     try {
-      const rkey = item.uri.split("/").pop();
-      if (rkey) {
-        await deleteHistoryRecord(rkey);
+      if (item.uri) {
+        await deleteHistoryRecord(item.uri);
         // The cached full-history scan (artist tags, report) now holds a record
         // that no longer exists.
         if (did) invalidateHistoryScan(did);
@@ -446,7 +445,7 @@
       <button
         on:click={() => (isMuted ? handleUnmute() : (showMuteConfirm = true))}
         disabled={muteActionLoading}
-        class="px-4 py-2 rounded-full text-sm font-bold border transition-colors disabled:opacity-50 {isMuted
+        class="px-4 py-2 rounded-full text-sm font-semibold border transition-colors disabled:opacity-50 {isMuted
           ? 'border-gray-700 text-gray-300 hover:bg-gray-800'
           : 'border-red-500/40 text-red-400 hover:bg-red-500/10'}"
       >
@@ -478,7 +477,7 @@
         </div>
       {/if}
       <div class="min-w-0 flex-1">
-        <h1 class="text-2xl sm:text-3xl font-bold text-white mb-1 wrap-break-word">
+        <h1 class="text-2xl sm:text-3xl font-semibold text-white mb-1 wrap-break-word">
           {displayName}
         </h1>
         <div class="flex items-center justify-center sm:justify-start gap-2">
@@ -516,7 +515,7 @@
       {#if isOwner}
         <button
           on:click={() => (showProfileEdit = true)}
-          class="shrink-0 inline-flex items-center gap-2 px-4 py-2 rounded-full border border-gray-700 text-sm font-bold text-gray-200 hover:bg-gray-800 transition-colors"
+          class="shrink-0 inline-flex items-center gap-2 px-4 py-2 rounded-full border border-gray-700 text-sm font-semibold text-gray-200 hover:bg-gray-800 transition-colors"
         >
           <Pencil size={14} />
           {$t("profile.edit.button")}
@@ -565,7 +564,7 @@
           {#if isOwner}
             <button
               on:click={handleCreatePlaylist}
-              class="flex flex-col items-center justify-center p-4 rounded-xl border-2 border-dashed border-gray-800 hover:border-green-500 hover:bg-gray-900 transition-all group h-full min-h-[120px]"
+              class="flex flex-col items-center justify-center p-4 rounded-xl border-2 border-dashed border-gray-800 hover:border-green-500 hover:bg-gray-900 transition group h-full min-h-[120px]"
             >
               <Plus
                 class="text-gray-500 group-hover:text-green-500 mb-2 transition-colors"
@@ -580,14 +579,14 @@
           {#each playlists as pl}
             <a
               href={`/playlist/${did}/${pl.uri.split("/").pop()}`}
-              class="block bg-gray-900 border border-gray-800 p-4 rounded-xl hover:border-green-500/50 hover:bg-gray-800 transition-all group"
+              class="block bg-gray-900 border border-gray-800 p-4 rounded-xl hover:border-green-500/50 hover:bg-gray-800 transition group"
             >
               <div class="flex items-center justify-between mb-2">
                 <div class="flex items-center gap-2">
                   <Disc
                     class="text-green-500 group-hover:rotate-12 transition-transform"
                   />
-                  <h3 class="font-bold text-lg text-white">{pl.value.name}</h3>
+                  <h3 class="font-semibold text-lg text-white">{pl.value.name}</h3>
                 </div>
                 <span class="text-xs text-gray-500"
                   >{$t('tracks.count', { count: String(pl.value.tracks?.length || 0) })}</span
@@ -600,7 +599,7 @@
             </a>
           {/each}
           {#if playlists.length === 0 && !isOwner}
-            <p class="text-gray-500 italic">{$t('profile.playlist.notfound')}</p>
+            <p class="text-gray-500">{$t('profile.playlist.notfound')}</p>
           {/if}
         </div>
       {:else}
@@ -611,7 +610,7 @@
               <div class="mb-3 flex items-center gap-3">
                 <h2
                   id={`history-date-${group.key}`}
-                  class="shrink-0 text-sm font-bold text-gray-300"
+                  class="shrink-0 text-sm font-semibold text-gray-300"
                 >
                   {group.label}
                 </h2>
@@ -633,13 +632,13 @@
             </section>
           {/each}
           {#if history.length === 0}
-            <p class="text-gray-500 italic">{$t('profile.history.empty')}</p>
+            <p class="text-gray-500">{$t('profile.history.empty')}</p>
           {:else if historyCursor}
             <div class="flex justify-center pt-4">
               <button
                 on:click={loadMoreHistory}
                 disabled={loadingMoreHistory}
-                class="px-6 py-2 rounded-full bg-gray-800 text-gray-300 text-sm font-bold hover:bg-gray-700 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+                class="px-6 py-2 rounded-full bg-gray-800 text-gray-300 text-sm font-semibold hover:bg-gray-700 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
               >
                 {#if loadingMoreHistory}
                   <span class="inline-flex items-center gap-2">
@@ -680,7 +679,7 @@
         class="bg-gray-900 border border-gray-700 rounded-xl p-6 w-full max-w-md shadow-2xl"
       >
         <div class="flex justify-between items-center mb-4">
-          <h2 class="text-xl font-bold text-white">{$t('playlist.modal.title')}</h2>
+          <h2 class="text-xl font-semibold text-white">{$t('playlist.modal.title')}</h2>
           <button
             on:click={() => (showPlaylistModal = false)}
             class="text-gray-400 hover:text-white"
@@ -721,7 +720,7 @@
       on:keydown={(e) => e.key === "Escape" && (showMuteConfirm = false)}
     >
       <div class="bg-gray-900 border border-gray-700 rounded-xl p-6 w-full max-w-md shadow-2xl">
-        <h2 class="text-xl font-bold text-white mb-2">{$t("profile.mute.confirm.title")}</h2>
+        <h2 class="text-xl font-semibold text-white mb-2">{$t("profile.mute.confirm.title")}</h2>
         <p class="text-gray-400 mb-6">
           {$t("profile.mute.confirm.body", { name: profile?.displayName || profile?.handle || "" })}
         </p>
@@ -734,7 +733,7 @@
           </button>
           <button
             on:click={handleConfirmMute}
-            class="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-500 text-white font-bold transition-colors"
+            class="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-500 text-white font-semibold transition-colors"
           >
             {$t("profile.mute.confirm.ok")}
           </button>

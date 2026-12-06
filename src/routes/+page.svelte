@@ -25,7 +25,7 @@
   import SignInForm from "$lib/components/SignInForm.svelte";
   import SignInModal from "$lib/components/SignInModal.svelte";
   import PromotionBanner from "$lib/components/PromotionBanner.svelte";
-  import { Loader2, Music, X, Plus, Info, LogIn } from "lucide-svelte";
+  import { Loader2, Music, X, Plus, Info, LogIn, Flame } from "lucide-svelte";
   import { swipe } from "$lib/actions/swipe";
   import { t } from "$lib/i18n";
 
@@ -548,7 +548,7 @@
           <!-- Sign-in button (opens modal; the PC right pane has the inline form) -->
           <button
             on:click={() => (showSignInModal = true)}
-            class="lg:hidden flex items-center gap-1.5 bg-green-500 hover:bg-green-400 text-black font-bold text-sm px-4 py-2 rounded-full transition-colors"
+            class="lg:hidden flex items-center gap-1.5 bg-green-500 hover:bg-green-400 text-black font-semibold text-sm px-4 py-2 rounded-full transition-colors"
           >
             <LogIn size={18} />
             <span class="hidden sm:inline">{$t('signin')}</span>
@@ -576,9 +576,9 @@
         {#if $authState.isAuthenticated}
           <button
             on:click={() => selectTab("recommend")}
-            class="flex-1 sm:flex-none px-2 sm:px-6 py-2 rounded-full text-sm font-bold whitespace-nowrap transition-all {activeTab ===
+            class="flex-1 sm:flex-none px-2 sm:px-6 py-2 rounded-full text-sm font-semibold whitespace-nowrap transition {activeTab ===
             'recommend'
-              ? 'bg-green-500 text-black shadow-lg shadow-green-500/20'
+              ? 'bg-green-500 text-black'
               : 'text-gray-400 hover:text-white'}"
           >
             {$t('tab.recommend')}
@@ -586,18 +586,18 @@
         {/if}
         <button
           on:click={() => selectTab("everyone")}
-          class="flex-1 sm:flex-none px-2 sm:px-6 py-2 rounded-full text-sm font-bold whitespace-nowrap transition-all {activeTab ===
+          class="flex-1 sm:flex-none px-2 sm:px-6 py-2 rounded-full text-sm font-semibold whitespace-nowrap transition {activeTab ===
           'everyone'
-            ? 'bg-green-500 text-black shadow-lg shadow-green-500/20'
+            ? 'bg-green-500 text-black'
             : 'text-gray-400 hover:text-white'}"
         >
           {$t('tab.discovery')}
         </button>
         <button
           on:click={() => selectTab("search")}
-          class="flex-1 sm:flex-none px-2 sm:px-6 py-2 rounded-full text-sm font-bold whitespace-nowrap transition-all {activeTab ===
+          class="flex-1 sm:flex-none px-2 sm:px-6 py-2 rounded-full text-sm font-semibold whitespace-nowrap transition {activeTab ===
           'search'
-            ? 'bg-green-500 text-black shadow-lg shadow-green-500/20'
+            ? 'bg-green-500 text-black'
             : 'text-gray-400 hover:text-white'}"
         >
           {$t('tab.search')}
@@ -641,7 +641,7 @@
               <div class="flex justify-center mt-8">
                 <button
                   on:click={() => (recommendLimit += PAGE_SIZE)}
-                  class="px-6 py-2 rounded-full bg-gray-800 text-gray-300 text-sm font-bold hover:bg-gray-700 transition-colors"
+                  class="px-6 py-2 rounded-full bg-gray-800 text-gray-300 text-sm font-semibold hover:bg-gray-700 transition-colors"
                 >
                   {$t('hot.loadmore')}
                 </button>
@@ -681,7 +681,7 @@
               bind:value={searchQuery}
               on:input={() => performSearch(searchQuery)}
               placeholder={$t('search.placeholder')}
-              class="w-full bg-gray-900 border border-gray-800 text-white rounded-full py-4 pl-14 pr-6 shadow-lg focus:ring-2 focus:ring-green-500 focus:border-transparent focus:outline-none transition-all placeholder-gray-600 text-lg"
+              class="w-full bg-gray-900 border border-gray-800 text-white rounded-full py-4 pl-14 pr-6 focus:ring-2 focus:ring-green-500 focus:border-transparent focus:outline-none transition placeholder-gray-600 text-lg"
             />
             {#if searchQuery}
               <button
@@ -705,7 +705,7 @@
             </div>
           {:else if searchResults.length > 0}
             <h2
-              class="text-gray-500 text-xs font-bold uppercase tracking-wider mb-4 px-2"
+              class="text-gray-500 text-xs font-semibold mb-4 px-2"
             >
               Top Results
             </h2>
@@ -745,7 +745,7 @@
             >
               <button
                 on:click={() => setEveryoneTab("realtime")}
-                class="px-3 sm:px-5 py-1.5 rounded-md text-sm font-medium whitespace-nowrap shrink-0 transition-all {everyoneTab ===
+                class="px-3 sm:px-5 py-1.5 rounded-md text-sm font-medium whitespace-nowrap shrink-0 transition {everyoneTab ===
                 'realtime'
                   ? 'bg-gray-700 text-white shadow-sm'
                   : 'text-gray-400 hover:text-gray-200'}"
@@ -754,7 +754,7 @@
               </button>
               <button
                 on:click={() => setEveryoneTab("tracks")}
-                class="px-3 sm:px-5 py-1.5 rounded-md text-sm font-medium whitespace-nowrap shrink-0 transition-all {everyoneTab ===
+                class="px-3 sm:px-5 py-1.5 rounded-md text-sm font-medium whitespace-nowrap shrink-0 transition {everyoneTab ===
                 'tracks'
                   ? 'bg-gray-700 text-white shadow-sm'
                   : 'text-gray-400 hover:text-gray-200'}"
@@ -763,7 +763,7 @@
               </button>
               <button
                 on:click={() => setEveryoneTab("playlists")}
-                class="px-3 sm:px-5 py-1.5 rounded-md text-sm font-medium whitespace-nowrap shrink-0 transition-all {everyoneTab ===
+                class="px-3 sm:px-5 py-1.5 rounded-md text-sm font-medium whitespace-nowrap shrink-0 transition {everyoneTab ===
                 'playlists'
                   ? 'bg-gray-700 text-white shadow-sm'
                   : 'text-gray-400 hover:text-gray-200'}"
@@ -772,7 +772,7 @@
               </button>
               <button
                 on:click={() => setEveryoneTab("users")}
-                class="px-3 sm:px-5 py-1.5 rounded-md text-sm font-medium whitespace-nowrap shrink-0 transition-all {everyoneTab ===
+                class="px-3 sm:px-5 py-1.5 rounded-md text-sm font-medium whitespace-nowrap shrink-0 transition {everyoneTab ===
                 'users'
                   ? 'bg-gray-700 text-white shadow-sm'
                   : 'text-gray-400 hover:text-gray-200'}"
@@ -829,7 +829,7 @@
                 <div class="flex justify-center mt-8">
                   <button
                     on:click={() => (discoveryLimit += PAGE_SIZE)}
-                    class="px-6 py-2 rounded-full bg-gray-800 text-gray-300 text-sm font-bold hover:bg-gray-700 transition-colors"
+                    class="px-6 py-2 rounded-full bg-gray-800 text-gray-300 text-sm font-semibold hover:bg-gray-700 transition-colors"
                   >
                     {$t('hot.loadmore')}
                   </button>
@@ -877,13 +877,13 @@
                     <div
                       class="mt-1 flex items-center px-1 text-xs text-gray-500 gap-2"
                     >
-                      <span class="text-green-500 font-bold"
+                      <span class="text-green-500 font-semibold"
                         >{track.reactionCount} reactions</span
                       >
                       {#if track.trending}
                         <span
-                          class="px-2 py-0.5 rounded-full bg-orange-500 text-black text-[10px] font-black"
-                          >🔥 {$t('hot.trending')}</span
+                          class="inline-flex items-center gap-1 text-xs text-orange-300"
+                          ><Flame size={12} strokeWidth={1.5} />{$t('hot.trending')}</span
                         >
                       {/if}
                       {#if track.recentReactors && track.recentReactors.length > 0}
@@ -892,7 +892,7 @@
                             <a
                               href={`/profile/${u.did}`}
                               title={u.displayName || u.handle}
-                              class="relative z-0 hover:z-10 transition-transform hover:scale-110"
+                              class="relative z-0 hover:z-10 transition-transform"
                             >
                               <img
                                 src={u.avatar}
@@ -911,7 +911,7 @@
                 <div class="flex justify-center mt-8">
                   <button
                     on:click={() => (hotLimit += PAGE_SIZE)}
-                    class="px-6 py-2 rounded-full bg-gray-800 text-gray-300 text-sm font-bold hover:bg-gray-700 transition-colors"
+                    class="px-6 py-2 rounded-full bg-gray-800 text-gray-300 text-sm font-semibold hover:bg-gray-700 transition-colors"
                   >
                     {$t('hot.loadmore')}
                   </button>
@@ -941,14 +941,14 @@
                     >
                       <div class="flex items-center gap-2">
                         <span
-                          class="text-green-500 font-bold flex items-center gap-1"
+                          class="text-green-500 font-semibold flex items-center gap-1"
                         >
                           {item.reactionCount} reactions
                         </span>
                         {#if item.trending}
                           <span
-                            class="px-2 py-0.5 rounded-full bg-orange-500 text-black text-[10px] font-black"
-                            >🔥 {$t('hot.trending')}</span
+                            class="inline-flex items-center gap-1 text-xs text-orange-300"
+                          ><Flame size={12} strokeWidth={1.5} />{$t('hot.trending')}</span
                           >
                         {/if}
                         {#if item.recentReactors && item.recentReactors.length > 0}
@@ -957,7 +957,7 @@
                               <a
                                 href={`/profile/${u.did}`}
                                 title={u.displayName || u.handle}
-                                class="relative z-0 hover:z-10 transition-transform hover:scale-110"
+                                class="relative z-0 hover:z-10 transition-transform"
                               >
                                 <img
                                   src={u.avatar}
@@ -977,7 +977,7 @@
                 <div class="flex justify-center mt-8">
                   <button
                     on:click={() => (hotLimit += PAGE_SIZE)}
-                    class="px-6 py-2 rounded-full bg-gray-800 text-gray-300 text-sm font-bold hover:bg-gray-700 transition-colors"
+                    class="px-6 py-2 rounded-full bg-gray-800 text-gray-300 text-sm font-semibold hover:bg-gray-700 transition-colors"
                   >
                     {$t('hot.loadmore')}
                   </button>
@@ -997,7 +997,7 @@
                     href={`/profile/${user.did}`}
                     class="flex items-center gap-4 bg-gray-900/40 p-3 rounded-xl border border-gray-800/50 hover:bg-gray-900/60 transition-colors"
                   >
-                    <span class="w-6 text-center font-black text-gray-500"
+                    <span class="w-6 text-center font-semibold text-gray-500"
                       >{i + 1}</span
                     >
                     {#if user.avatar}
@@ -1013,13 +1013,13 @@
                     {/if}
                     <div class="grow min-w-0">
                       <div class="flex items-center gap-2">
-                        <span class="font-bold text-white truncate"
+                        <span class="font-semibold text-white truncate"
                           >{user.displayName || user.handle}</span
                         >
                         {#if user.trending}
                           <span
-                            class="px-2 py-0.5 rounded-full bg-orange-500 text-black text-[10px] font-black shrink-0"
-                            >🔥 {$t('hot.trending')}</span
+                            class="inline-flex items-center gap-1 text-xs text-orange-300 shrink-0"
+                            ><Flame size={12} strokeWidth={1.5} />{$t('hot.trending')}</span
                           >
                         {/if}
                       </div>
@@ -1027,7 +1027,7 @@
                         @{user.handle}
                       </div>
                     </div>
-                    <span class="text-green-500 font-bold text-sm whitespace-nowrap"
+                    <span class="text-green-500 font-semibold text-sm whitespace-nowrap"
                       >{$t('hot.users.count', { count: String(user.historyCount) })}</span
                     >
                   </a>
@@ -1037,7 +1037,7 @@
                 <div class="flex justify-center mt-8">
                   <button
                     on:click={() => (hotLimit += PAGE_SIZE)}
-                    class="px-6 py-2 rounded-full bg-gray-800 text-gray-300 text-sm font-bold hover:bg-gray-700 transition-colors"
+                    class="px-6 py-2 rounded-full bg-gray-800 text-gray-300 text-sm font-semibold hover:bg-gray-700 transition-colors"
                   >
                     {$t('hot.loadmore')}
                   </button>
@@ -1066,7 +1066,7 @@
           class="bg-gray-900 border border-gray-700 rounded-xl p-6 w-full max-w-md shadow-2xl"
         >
           <div class="flex justify-between items-center mb-4">
-            <h2 class="text-xl font-bold text-white">{$t('playlist.modal.title')}</h2>
+            <h2 class="text-xl font-semibold text-white">{$t('playlist.modal.title')}</h2>
             <button
               on:click={() => (showPlaylistModal = false)}
               class="text-gray-400 hover:text-white"
@@ -1108,7 +1108,7 @@
       <div class="sticky top-6 space-y-6">
         {#if !$authState.isAuthenticated}
           <div class="bg-gray-900 border border-gray-800 rounded-2xl p-5">
-            <h2 class="text-lg font-bold text-white mb-4 flex items-center gap-2">
+            <h2 class="text-lg font-semibold text-white mb-4 flex items-center gap-2">
               <LogIn size={20} class="text-green-500" />
               {$t('signin.modal.title')}
             </h2>

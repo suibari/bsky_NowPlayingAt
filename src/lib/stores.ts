@@ -167,3 +167,8 @@ function createMutedDidsStore() {
 }
 
 export const mutedDidsStore = createMutedDidsStore();
+
+// True when the signed-in user's OAuth grant predates the current scope set
+// (set from /api/me, or from any API answering 403 REAUTH_REQUIRED). The root
+// layout shows the full-screen re-sign-in prompt while it is set.
+export const needsReauth = writable(false);

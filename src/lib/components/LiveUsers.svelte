@@ -77,20 +77,20 @@
 <div class="bg-gray-900 border border-gray-800 rounded-2xl p-5">
   <!-- ヘッダー -->
   <div class="flex items-center justify-between mb-4">
-    <h2 class="text-sm font-bold text-white uppercase tracking-wider">
+    <h2 class="text-sm font-semibold text-white">
       {$t("live.title")}
     </h2>
     <span
-      class="flex items-center gap-1.5 text-xs font-bold {isLive
+      class="flex items-center gap-1.5 text-xs font-semibold {isLive
         ? 'text-green-400'
         : 'text-gray-600'}"
     >
       <span
         class="w-2 h-2 rounded-full {isLive
-          ? 'bg-green-400 animate-pulse'
+          ? 'bg-green-400 live-dot'
           : 'bg-gray-600'}"
       ></span>
-      LIVE
+      Live
     </span>
   </div>
 
@@ -154,3 +154,10 @@
     </ul>
   {/if}
 </div>
+
+<style>
+  /* The one looping motion on the site: only while someone is actually listening. */
+  .live-dot { animation: live-dot 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
+  @keyframes live-dot { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+  @media (prefers-reduced-motion: reduce) { .live-dot { animation: none; } }
+</style>

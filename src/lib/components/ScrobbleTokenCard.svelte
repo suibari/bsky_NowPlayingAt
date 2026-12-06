@@ -1,0 +1,121 @@
+<script lang="ts">
+  import { KeyRound, Copy, Check } from "lucide-svelte";
+  import { t, locale } from "$lib/i18n";
+  import { scrobbleToken } from "$lib/scrobbleToken";
+  import TokenReceiveStatus from "./TokenReceiveStatus.svelte";
+
+  let copied = "";
+
+  const submitUrl = typeof location !== "undefined" ? `${location.origin}/1/submit-listens` : "";
+  const baseUrl = typeof location !== "undefined" ? location.origin : "";
+
+  $: status = $scrobbleToken.status;
+  $: freshToken = $scrobbleToken.freshToken;
+  $: busy = $scrobbleToken.busy;
+  $: errorMsg = $scrobbleToken.error;
+
+  $: fmt = (iso: string | null | undefined) =>
+    iso ? new Date(iso).toLocaleString($locale === "ja" ? "ja-JP" : "en-US", { dateStyle: "medium", timeStyle: "short" }) : "";
+
+  const issue = () => scrobbleToken.issue();
+  const revoke = () => scrobbleToken.revoke();
+
+  async function copy(text: string, which: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+      copied = which;
+      setTimeout(() => (copied = ""), 1500);
+    } catch {
+      // clipboard blocked; the value is selectable anyway
+    }
+  }
+</script>
+
+<div class="bg-gray-900 border border-gray-800 rounded-xl p-6">
+  <div class="flex items-center gap-3 mb-4">
+    <KeyRound size={18} strokeWidth={1.5} class="text-gray-400" />
+    <h2 class="text-xl font-semibold text-white">{$t("settings.token.title")}</h2>
+  </div>
+  <p class="text-gray-400 text-sm mb-5">{$t("settings.token.desc")}</p>
+
+  <div class="mb-5 space-y-3">
+    {#each [
+      { key: "full", url: submitUrl, label: $t("settings.token.urlFull"), hint: $t("settings.token.urlFullHint") },
+      { key: "base", url: baseUrl, label: $t("settings.token.urlBase"), hint: $t("settings.token.urlBaseHint") },
+    ] as row (row.key)}
+      <div>
+        <span class="block text-sm text-gray-400 mb-1">{row.label}</span>
+        <div class="flex gap-2">
+          <code class="flex-1 min-w-0 truncate bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-gray-200 select-all">{row.url}</code>
+          <button
+            on:click={() => copy(row.url, row.key)}
+            class="shrink-0 flex items-center gap-1 px-3 rounded-lg border border-gray-700 text-sm text-gray-300 hover:border-green-500 hover:text-white transition-colors"
+          >
+            {#if copied === row.key}<Check size={14} />{:else}<Copy size={14} />{/if}
+            {copied === row.key ? $t("settings.token.copied") : $t("settings.token.copy")}
+          </button>
+        </div>
+        <p class="text-xs text-gray-500 mt-1">{row.hint}</p>
+      </div>
+    {/each}
+  </div>
+
+  {#if freshToken}
+    <div class="mb-4 rounded-lg border border-green-700 bg-green-950/40 p-4">
+      <p class="text-sm text-green-300 mb-2">{$t("settings.token.showOnce")}</p>
+      <div class="flex gap-2">
+        <code class="flex-1 min-w-0 break-all bg-gray-950 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white select-all">{freshToken}</code>
+        <button
+          on:click={() => copy(freshToken, "token")}
+          class="shrink-0 flex items-center gap-1 px-3 rounded-lg bg-green-600 hover:bg-green-500 text-sm font-semibold text-white transition-colors"
+        >
+          {#if copied === "token"}<Check size={14} />{:else}<Copy size={14} />{/if}
+          {copied === "token" ? $t("settings.token.copied") : $t("settings.token.copy")}
+        </button>
+      </div>
+    </div>
+  {/if}
+
+  {#if status}
+    {#if status.issued}
+      <p class="text-sm text-gray-300">
+        {$t("settings.token.issued", { created: fmt(status.createdAt) })}
+        <span class="text-gray-500">·</span>
+        {status.lastUsedAt ? $t("settings.token.lastUsed", { used: fmt(status.lastUsedAt) }) : $t("settings.token.neverUsed")}
+      </p>
+      {#if !freshToken}
+        <code class="mt-2 block bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-gray-500">npat_••••••••••••••••••••••••</code>
+      {/if}
+      <div class="mt-4"><TokenReceiveStatus /></div>
+      <div class="mt-4 flex gap-2">
+        <button
+          on:click={issue}
+          disabled={busy}
+          class="flex-1 bg-gray-800 hover:bg-gray-700 border border-gray-700 disabled:opacity-50 text-white font-semibold py-2.5 rounded-lg transition-colors"
+        >
+          {$t("settings.token.reissue")}
+        </button>
+        <button
+          on:click={revoke}
+          disabled={busy}
+          class="flex-1 bg-red-900/20 hover:bg-red-900/40 border border-red-900/50 disabled:opacity-50 text-red-400 font-semibold py-2.5 rounded-lg transition-colors"
+        >
+          {$t("settings.token.revoke")}
+        </button>
+      </div>
+    {:else}
+      <p class="text-sm text-gray-500 mb-4">{$t("settings.token.none")}</p>
+      <button
+        on:click={issue}
+        disabled={busy}
+        class="w-full bg-green-600 hover:bg-green-500 disabled:bg-gray-700 disabled:text-gray-500 text-white font-semibold py-3 rounded-lg transition-colors"
+      >
+        {$t("settings.token.issue")}
+      </button>
+    {/if}
+  {/if}
+
+  {#if errorMsg}
+    <p class="text-red-400 text-sm mt-3">{errorMsg}</p>
+  {/if}
+</div>

@@ -8,7 +8,7 @@ import type { BlobRef } from '@atproto/api';
  *  2. A plain, renderable string imgBlob — but NOT a legacy
  *     `https://bsky.social/xrpc/com.atproto.sync.getBlob?...` URL, which does
  *     not render reliably in <img> (and its cid is usually not on the CDN).
- *  3. The original source artwork URL (`img`, e.g. Last.fm / iTunes).
+ *  3. The original source artwork URL (`img`, e.g. iTunes or an older image CDN).
  *  4. "" — let the <img> error handler fall back to a placeholder.
  */
 export function resolveArtworkUrl(

@@ -16,154 +16,21 @@ try {
   // .env not found — rely on systemd EnvironmentFile or shell env
 }
 
-import { getAllEnabledUsers, updateLastScrobble, updateLastScrobbleKeyOnly } from './db.js';
-import { getLatestScrobble, getGenreTags } from './lastfm.js';
 import { getHotContent, scanAllHistory } from './bsky.js';
-import { normalizeGenres } from './ollama.js';
+import { JetstreamDetector, jetstreamConfigFromEnv } from './jetstream.js';
+import { MigrationScheduler } from './migration.js';
 
-const POLL_INTERVAL_MS = 60_000;
 const CACHE_REFRESH_INTERVAL_MS = 5 * 60_000;
 // Full history scan is heavier than the hot/timeline refresh, and all-time
 // totals don't need fine-grained freshness. Each run writes up to 6 KV entries
 // (stats + artists_0..3 + user_stats), so hourly keeps it at <=144 writes/day.
 const STATS_REFRESH_INTERVAL_MS = 60 * 60_000;
-const INTER_USER_DELAY_MS = 250;
-const ONE_HOUR_MS = 60 * 60 * 1000;
 const API_URL = process.env.NOWPLAYINGAT_API_URL ?? 'https://nowplayingat.suibari.com';
 const SHARED_SECRET = process.env.NOWPLAYINGAT_SHARED_SECRET!;
 
 if (!SHARED_SECRET) {
   console.error('NOWPLAYINGAT_SHARED_SECRET is not set');
   process.exit(1);
-}
-
-async function tick() {
-  let users;
-  try {
-    users = await getAllEnabledUsers();
-  } catch (e) {
-    console.error('[poller] Failed to fetch enabled users:', e);
-    return;
-  }
-
-  for (const user of users) {
-    try {
-      const { scrobble } = await getLatestScrobble(user.lastfm_username);
-      if (!scrobble) continue;
-
-      const key = `${scrobble.artist}::${scrobble.title}`;
-      if (key === user.last_scrobble_key) continue;
-
-      const lastPostMs = user.last_scrobble_ts ? new Date(user.last_scrobble_ts).getTime() : 0;
-      const hourElapsed = (Date.now() - lastPostMs) >= ONE_HOUR_MS;
-      // この完了曲がギャップ後に新しく再生されたものか（ギャップ前の古い曲を弾く）。
-      // 1時間以上のギャップがあれば、ギャップ前の曲の再生時刻は1時間以上前になる。
-      const playedRecently = scrobble.playedAt != null && (Date.now() - scrobble.playedAt) < ONE_HOUR_MS;
-
-      const staleTrack = hourElapsed && !playedRecently;
-      if (staleTrack) {
-        // ギャップ後の古い曲。再生記録としても残さずスキップ（postedAt の整合性を保つ）。
-        await updateLastScrobbleKeyOnly(user.did, key);
-        console.log(`[SKIP] ${user.bsky_handle}: ${scrobble.artist} - ${scrobble.title} (gap detected, stale track)`);
-        await new Promise(r => setTimeout(r, INTER_USER_DELAY_MS));
-        continue;
-      }
-
-      const autoPostEnabled = user.post_probability >= 1;
-      const forcedBypass = autoPostEnabled && hourElapsed && playedRecently;
-      const probabilityHit = Math.random() * 100 < user.post_probability;
-
-      // Derive genres for the recommendation profile (non-fatal). Done once per
-      // new track and attached to both the skip and post paths below.
-      const tags = await getGenreTags(scrobble.artist, scrobble.title);
-      const genres = await normalizeGenres(tags);
-
-      if (!forcedBypass && !probabilityHit) {
-
-        // 確率ミス: 投稿はしないが PDS history に再生記録は残す。
-        const res = await fetch(`${API_URL}/api/auto-post`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${SHARED_SECRET}`,
-          },
-          body: JSON.stringify({
-            did: user.did,
-            artist: scrobble.artist,
-            title: scrobble.title,
-            album: scrobble.album,
-            genres,
-            skipPost: true,
-          }),
-        });
-
-        if (res.ok) {
-          // 投稿は発生していないので last_scrobble_ts は更新しない（forced 1h bypass(1%以上) 判定を維持）。
-          await updateLastScrobbleKeyOnly(user.did, key);
-          const body = await res.json().catch(() => ({}));
-          if (body.warnings?.length) {
-            for (const w of body.warnings) {
-              console.warn(`[WARN] ${user.bsky_handle}: ${w}`);
-            }
-          }
-          console.log(`[HISTORY] ${user.bsky_handle}: ${scrobble.artist} - ${scrobble.title} (probability miss, ${user.post_probability}%)`);
-        } else {
-          let errMsg = `HTTP ${res.status}`;
-          try {
-            const body = await res.json();
-            errMsg += ` — ${body.error ?? JSON.stringify(body)}`;
-            if (body.stack) errMsg += `\n${body.stack}`;
-          } catch {
-            errMsg += ` — ${await res.text().catch(() => '(no body)')}`;
-          }
-          console.error(`[ERROR] ${user.bsky_handle} (history): ${errMsg}`);
-        }
-        await new Promise(r => setTimeout(r, INTER_USER_DELAY_MS));
-        continue;
-      }
-
-      const bypassReason = forcedBypass && !probabilityHit ? 'forced 1h bypass' : `${user.post_probability}%`;
-
-      const res = await fetch(`${API_URL}/api/auto-post`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${SHARED_SECRET}`,
-        },
-        body: JSON.stringify({
-          did: user.did,
-          artist: scrobble.artist,
-          title: scrobble.title,
-          album: scrobble.album,
-          genres,
-        }),
-      });
-
-      if (res.ok) {
-        await updateLastScrobble(user.did, key);
-        const body = await res.json().catch(() => ({}));
-        if (body.warnings?.length) {
-          for (const w of body.warnings) {
-            console.warn(`[WARN] ${user.bsky_handle}: ${w}`);
-          }
-        }
-        console.log(`[OK] ${user.bsky_handle}: ${scrobble.artist} - ${scrobble.title} (${bypassReason})`);
-      } else {
-        let errMsg = `HTTP ${res.status}`;
-        try {
-          const body = await res.json();
-          errMsg += ` — ${body.error ?? JSON.stringify(body)}`;
-          if (body.stack) errMsg += `\n${body.stack}`;
-        } catch {
-          errMsg += ` — ${await res.text().catch(() => '(no body)')}`;
-        }
-        console.error(`[ERROR] ${user.bsky_handle}: ${errMsg}`);
-      }
-    } catch (e) {
-      console.error(`[ERROR] ${user.bsky_handle}:`, e);
-    }
-    await new Promise(r => setTimeout(r, INTER_USER_DELAY_MS));
-  }
 }
 
 // Workers KV free tier allows 1000 writes/day. Remember what was last pushed
@@ -250,19 +117,22 @@ async function refreshStats() {
   }
 }
 
-// `--stats-only` runs just the read-only history scan. `tick()` posts to real
-// users' Bluesky accounts and writes records to their PDS, so local development
+// `--stats-only` runs just the read-only history scan. Jetstream detection
+// makes the Workers post to real users' Bluesky accounts, so local development
 // against a dev server must never start it.
 const STATS_ONLY = process.argv.includes('--stats-only');
 
 if (STATS_ONLY) {
-  console.log('Now Playing poller started in --stats-only mode (no posting, no hot refresh)');
+  console.log('Now Playing poller started in --stats-only mode (no detection, no hot refresh)');
 } else {
-  console.log(`Now Playing poller started. Polling every ${POLL_INTERVAL_MS / 1000}s`);
+  console.log('Now Playing poller started: Jetstream detection + history copy + cache refresh');
 
-  // Run immediately on start, then on interval
-  tick();
-  setInterval(tick, POLL_INTERVAL_MS);
+  // Plays come in through the ListenBrainz-compatible endpoint (Workers) or are
+  // written to teal by other clients; the latter are detected here.
+  void new JetstreamDetector(jetstreamConfigFromEnv(API_URL, SHARED_SECRET)).start();
+
+  // Copies each user's legacy history into teal plays, a few batches an hour.
+  new MigrationScheduler(API_URL, SHARED_SECRET).start();
 
   // Run cache refresh immediately on start, then on interval
   refreshCache();

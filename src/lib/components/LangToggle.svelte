@@ -4,7 +4,7 @@
 
 <button
   on:click={toggleLocale}
-  class="relative flex items-center w-[72px] h-8 rounded-full bg-gray-800 border border-gray-600 p-1 cursor-pointer select-none hover:border-green-500 transition-all text-xs font-bold"
+  class="relative flex items-center w-[72px] h-8 rounded-full bg-gray-800 border border-gray-600 p-1 cursor-pointer select-none hover:border-green-500 transition text-xs font-semibold"
   title={$locale === 'ja' ? 'Switch to English' : '日本語に切り替え'}
   aria-label="Toggle language"
 >

@@ -1,117 +1,58 @@
 import { json, error, isHttpError } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { env } from '$env/dynamic/private';
-import { Agent, RichText } from '@atproto/api';
+import { Agent } from '@atproto/api';
 import { createSessionOAuthClient, restoreOAuthSession } from '$lib/server/oauth';
-import { getSession } from '$lib/server/db';
-import { resolveArtworkUrl } from '$lib/server/artwork';
-import { processImage } from '$lib/server/image';
+import { claimDetectedUri } from '$lib/server/db';
+import { maybeAutoPost } from '$lib/server/autoPost';
+import { NSID_TEAL_PLAY, type TealPlayRecord } from '$shared/teal';
 
-const SITE_ORIGIN = 'https://nowplayingat.suibari.com';
-const SITE_LABEL = 'なうぷれあっと';
-const NSID_HISTORY = 'com.suibari.nowplayingat.history';
-
+// Called by the home server's Jetstream detection with a teal play another
+// client already wrote: { did, play: { uri, cid, value } }. Nothing is
+// recorded here; the play is only put through the auto-post decision, once
+// per URI (Jetstream catch-up replays overlap).
 export const POST: RequestHandler = async (event) => {
-  // Verify shared secret
   const auth = event.request.headers.get('Authorization');
   if (!auth || auth !== `Bearer ${env.NOWPLAYINGAT_SHARED_SECRET}`) {
     throw error(401, 'Unauthorized');
   }
 
-  const { did, artist, title, album, genres, skipPost } = await event.request.json();
-  if (!did || !artist || !title) throw error(400, 'did, artist, title required');
-
-  const warnings: string[] = [];
-
-  try {
-  const oauthClient = await createSessionOAuthClient(event.url.origin, did);
-  const session = await restoreOAuthSession(oauthClient, did, event);
-  const agent = new Agent(session);
-
-  const userSession = await getSession(did);
-  const attachImage = userSession?.attach_image ?? true;
-
-  // auto-post は Odesli を使わずジャケット画像のみ添付する（Odesli レートリミット対策）
-  // ジャケット画像URL解決: Last.fm → MusicBrainz/CAA（優先順位順）
-  let thumbBlob: any = undefined;
-  const { artworkUrl, isYouTube } = await resolveArtworkUrl(
-    artist, title, album,
-  ).catch(() => ({ artworkUrl: undefined, lastFmUrl: undefined, isYouTube: false }));
-  if (attachImage && artworkUrl) {
-    try {
-      const res = await fetch(artworkUrl);
-      if (res.ok) {
-        const { blob } = await processImage(await res.blob(), isYouTube);
-        const uploadRes = await agent.uploadBlob(blob, { encoding: 'image/jpeg' });
-        thumbBlob = uploadRes.data.blob;
-      }
-    } catch (e) {
-      console.warn('[auto-post] thumbnail upload failed:', e);
-    }
+  const body = await event.request.json().catch(() => null);
+  const did: string | undefined = body?.did;
+  const play = body?.play as { uri?: string; cid?: string; value?: TealPlayRecord } | undefined;
+  if (!did || !play?.uri || !play.cid || !play.value?.trackName) {
+    throw error(400, 'did and play { uri, cid, value } required');
   }
-  // skipPost: 確率スキップ時は投稿せず history のみ登録する（再生記録だけ残す）
-  let postRes: { uri: string } | undefined;
-  if (!skipPost) {
-    const profileUrl = `${SITE_ORIGIN}/profile/${did}`;
-    const customText = userSession?.custom_text?.trim();
-    const rawText = customText
-      ? `💿 ${title} - ${artist}\n${customText}\n#NowPlaying #なうぷれ #なうぷれあっと`
-      : `💿 ${title} - ${artist}\n#NowPlaying #なうぷれ #なうぷれあっと`;
+  if (!play.uri.startsWith(`at://${did}/${NSID_TEAL_PLAY}/`)) throw error(400, 'play does not belong to did');
 
-    const rt = new RichText({ text: rawText });
-    await rt.detectFacets(agent);
-
-    const postRecord: any = { text: rt.text, facets: rt.facets, langs: ['ja'], createdAt: new Date().toISOString() };
-    postRecord.embed = {
-      $type: 'app.bsky.embed.external',
-      external: {
-        uri: profileUrl,
-        title: `${title} - ${artist}`,
-        description: SITE_LABEL,
-        thumb: thumbBlob,
-      },
-    };
-
-    postRes = await agent.post(postRecord);
+  if (!(await claimDetectedUri(did, play.uri))) {
+    return json({ ok: true, duplicate: true });
   }
 
-  // Also record to PDS history (non-fatal)
   try {
-    await agent.com.atproto.repo.createRecord({
-      repo: did,
-      collection: NSID_HISTORY,
-      record: {
-        $type: NSID_HISTORY,
-        provider: 'lastfm',
-        track: title,
-        artist,
-        album: album ?? undefined,
-        img: artworkUrl ?? undefined,
-        imgBlob: thumbBlob ?? undefined,
-        genres: Array.isArray(genres) && genres.length ? genres : undefined,
-        postUri: postRes?.uri ?? undefined,
-        postedAt: new Date().toISOString(),
-      },
+    const oauthClient = await createSessionOAuthClient(event.url.origin, did);
+    const session = await restoreOAuthSession(oauthClient, did, event);
+    const result = await maybeAutoPost({
+      agent: new Agent(session),
+      did,
+      play: { uri: play.uri, cid: play.cid, value: play.value },
+      kind: 'detected',
+      receivedAt: new Date(),
+    });
+    return json({
+      ok: true,
+      decision: result.decision.reason,
+      posted: !!result.postUri,
+      warnings: result.warnings.length ? result.warnings : undefined,
     });
   } catch (e) {
-    const msg = e instanceof Error ? e.message : String(e);
-    console.warn('[auto-post] history record failed:', e);
-    warnings.push(`history: ${msg}`);
-  }
-
-  return json({ ok: true, warnings: warnings.length ? warnings : undefined });
-
-  } catch (e) {
     // restoreOAuthSession throws SvelteKit HttpError (401 dead session / 503 transient).
-    // These are not `instanceof Error`, so honor their status instead of always 500ing.
     if (isHttpError(e)) {
       const message = typeof e.body === 'object' && e.body ? e.body.message : String(e.body);
       console.warn(`[auto-post] ${e.status}:`, message);
       return json({ ok: false, error: message }, { status: e.status });
     }
-    const message = e instanceof Error ? e.message : String(e);
-    const stack = e instanceof Error ? e.stack : undefined;
     console.error('[auto-post] error:', e);
-    return json({ ok: false, error: message, stack }, { status: 500 });
+    return json({ ok: false, error: e instanceof Error ? e.message : String(e) }, { status: 500 });
   }
 };

@@ -2,11 +2,24 @@ import { publicAgent, getPdsEndpoint } from './atproto.js';
 import { getBacklinks } from './constellation.js';
 import { getHiddenFromFeedDids } from './db.js';
 import { Agent } from '@atproto/api';
-import { NSID_HISTORY, NSID_CONFIG, NSID_REACTION, NSID_PLAYLIST } from './schema.js';
+import { NSID_CONFIG, NSID_REACTION, NSID_PLAYLIST } from './schema.js';
 import type { ReactionRecord, ConstellationRecord, PlaylistRecord } from './schema.js';
 import { recommendSongKey, normalizeArtist } from './normalize.js';
 import { songKey, artistShard, ARTIST_INDEX_SHARDS } from '../../shared/keys.js';
 import type { ArtistIndex as SharedArtistIndex, UserStatsIndex as SharedUserStatsIndex } from '../../shared/kvTypes.js';
+import { artworkUrlFor, listPlays, type ListFn, type RawRecord } from '../../shared/plays.js';
+import { fillGenres, getGenreCache, pickArtistsToFill } from './genres.js';
+import { genreSource } from './genreSource.js';
+import { normalizeGenres } from './ollama.js';
+
+
+/** listRecords against a user's PDS, shaped for shared/plays. */
+function pdsListFn(pdsAgent: Agent, did: string): ListFn {
+  return async (collection, { cursor, limit }) => {
+    const res = await pdsAgent.com.atproto.repo.listRecords({ repo: did, collection, limit, cursor });
+    return { records: res.data.records as unknown as RawRecord[], cursor: res.data.cursor };
+  };
+}
 
 // --- PLAYLISTS ---
 
@@ -120,8 +133,25 @@ export async function getGlobalTimeline() {
         } catch (e) { console.warn(`Failed fetch ${collection} for ${did}`, e); }
       };
 
+      // Plays: teal (both namespaces) + legacy history, merged and deduped.
+      const fetchPlays = async () => {
+        try {
+          const { plays } = await listPlays(pdsListFn(pdsAgent, did), { limit: 5, pageSize: 10, artworkFallback: artworkUrlFor });
+          for (const p of plays) {
+            batchItems.push({
+              type: 'history',
+              author: profile || { did, handle: 'unknown' },
+              record: p,
+              uri: p.uri,
+              cid: p.cid,
+              indexedAt: p.postedAt,
+            });
+          }
+        } catch (e) { console.warn(`Failed fetch plays for ${did}`, e); }
+      };
+
       await Promise.all([
-        fetchCollection(NSID_HISTORY, 'history'),
+        fetchPlays(),
         fetchCollection(NSID_REACTION, 'reaction'),
         fetchCollection(NSID_PLAYLIST, 'playlist')
       ]);
@@ -265,6 +295,7 @@ export async function scanAllHistory(): Promise<ScanResult> {
 
   const artistAcc = new Map<string, ArtistAcc>();
   const userAcc = new Map<string, UserAcc>();
+  const genreCache = await getGenreCache(0);
 
   const batches: string[][] = [];
   for (let i = 0; i < userDids.length; i += STATS_BATCH_SIZE) {
@@ -286,23 +317,17 @@ export async function scanAllHistory(): Promise<ScanResult> {
         artists: new Map(),
       };
 
-      let cursor: string | undefined;
-      let pages = 0;
-      do {
-        let res;
-        try {
-          res = await pdsAgent.com.atproto.repo.listRecords({
-            repo: did,
-            collection: NSID_HISTORY,
-            limit: 100,
-            cursor,
-          });
-        } catch (e) {
-          console.warn(`[scan] listRecords failed for ${did}`, e);
-          break;
-        }
-        for (const r of res.data.records as any[]) {
-          const v = r.value ?? {};
+      let plays: Awaited<ReturnType<typeof listPlays>>['plays'];
+      try {
+        ({ plays } = await listPlays(pdsListFn(pdsAgent, did), { maxPagesPerCollection: STATS_MAX_PAGES_PER_USER, artworkFallback: artworkUrlFor }));
+      } catch (e) {
+        console.warn(`[scan] listPlays failed for ${did}`, e);
+        plays = [];
+      }
+      {
+        for (const p of plays) {
+          const v: any = p;
+          const r = { uri: p.uri };
           const iso: string = v.postedAt || v.createdAt || '';
           const ts = iso ? new Date(iso).getTime() : NaN;
 
@@ -319,7 +344,12 @@ export async function scanAllHistory(): Promise<ScanResult> {
           if (rkey > u.rkey) u.rkey = rkey;
           if (!isNaN(ts)) u.hourlyUtc[new Date(ts).getUTCHours()]++;
 
-          const genres: string[] = Array.isArray(v.genres) ? v.genres : (v.genre ? [v.genre] : []);
+          // Legacy records carry their own genres (and seed the artist cache);
+          // teal plays have none, so fall back to the artist-level cache.
+          const ownGenres: string[] = Array.isArray(v.genres) ? v.genres : (v.genre ? [v.genre] : []);
+          const genreKey = normalizeArtist(v.artist);
+          if (ownGenres.length) genreCache.seed(genreKey, ownGenres);
+          const genres = ownGenres.length ? ownGenres : genreCache.genresFor(genreKey);
           for (const g of genres) {
             const gk = String(g).trim().toLowerCase();
             if (gk) u.genreFreq[gk] = (u.genreFreq[gk] ?? 0) + 1;
@@ -374,13 +404,22 @@ export async function scanAllHistory(): Promise<ScanResult> {
             }
           }
         }
-        cursor = res.data.cursor;
-        pages++;
-      } while (cursor && pages < STATS_MAX_PAGES_PER_USER);
+      }
 
       if (u.total > 0) userAcc.set(did, u);
     }));
   }
+
+  // Top up the artist genre cache; results count from the next scan on.
+  const candidates = [...artistAcc].map(([key, a]) => ({
+    key,
+    name: a.n,
+    sampleTitle: [...a.tracks.values()][0]?.r?.track,
+    plays: a.p,
+  }));
+  const picks = pickArtistsToFill(candidates, (k) => genreCache.get(k), Date.now());
+  const filled = await fillGenres(genreCache, picks, genreSource, normalizeGenres);
+  if (picks.length) console.log(`[genres] filled ${picks.length}:`, filled);
 
   const updatedAt = Date.now();
   return {
@@ -528,6 +567,7 @@ async function getPostLikesDetailed(
 }
 
 export async function getHotContent() {
+  const hotGenreCache = await getGenreCache();
   const backlinks = await getBacklinks(HUB_REF, `${NSID_CONFIG}:hubRef`);
   const uniqueDids = new Set(backlinks.map(b => b.did));
 
@@ -737,11 +777,12 @@ export async function getHotContent() {
         let keepFetching = true;
         
         while (keepFetching) {
-          const hRes = await pdsAgent.com.atproto.repo.listRecords({ repo: did, collection: NSID_HISTORY, limit: 100, cursor });
-          if (hRes.data.records.length === 0) break;
-          
-          for (const r of hRes.data.records) {
-            const v = (r.value as any) || {};
+          const hRes = await listPlays(pdsListFn(pdsAgent, did), { limit: 100, before: cursor, artworkFallback: artworkUrlFor });
+          if (hRes.plays.length === 0) break;
+
+          for (const p of hRes.plays) {
+            const v: any = p;
+            const r = p;
             const ts = new Date(v.postedAt || v.createdAt || 0).getTime();
             if (ts < Date.now() - HOT_HISTORY_MS) {
               keepFetching = false;
@@ -755,7 +796,8 @@ export async function getHotContent() {
             if (rk) {
               const prof = profileFor(did);
               prof.songKeys.add(rk);
-              const gs: string[] = Array.isArray(v.genres) ? v.genres : (v.genre ? [v.genre] : []);
+              const ownGs: string[] = Array.isArray(v.genres) ? v.genres : (v.genre ? [v.genre] : []);
+              const gs = ownGs.length ? ownGs : hotGenreCache.genresFor(normalizeArtist(v.artist));
               for (const g of gs) {
                 const gk = String(g).trim().toLowerCase();
                 if (gk) prof.genreFreq[gk] = (prof.genreFreq[gk] || 0) + 1;
@@ -780,7 +822,7 @@ export async function getHotContent() {
             songPosts.get(key)!.postUris.add(v.postUri);
           }
 
-          cursor = hRes.data.cursor;
+          cursor = hRes.cursor;
           if (!cursor) keepFetching = false;
         }
         

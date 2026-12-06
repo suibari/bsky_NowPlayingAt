@@ -112,13 +112,13 @@
       <div class="text-sm text-gray-300 min-w-0 truncate">
         <a
           href={`/profile/${author?.did}`}
-          class="font-bold text-white! hover:underline"
+          class="font-semibold text-white! hover:underline"
         >
           {author?.displayName || author?.handle}
         </a>
         <span class="text-gray-500">{$t('discovery.listening')}</span>
       </div>
-      <span class="shrink-0 text-xs px-2 py-0.5 rounded-full bg-gray-800 text-gray-400 font-bold border border-gray-700">
+      <span class="shrink-0 text-xs px-2 py-0.5 rounded-full bg-gray-800 text-gray-400 font-semibold border border-gray-700">
         {$t('group.count', { count: String(items.length) })}
       </span>
     </div>
@@ -158,7 +158,7 @@
 
             <!-- 再生ボタン (左上) -->
             <button
-              class="absolute top-1 left-1 bg-black/60 hover:bg-black/85 text-white rounded-full p-1.5 transition-all z-10 opacity-0 group-hover/jacket:opacity-100 active:scale-95"
+              class="absolute top-1 left-1 bg-black/60 hover:bg-black/85 text-white rounded-full p-1.5 transition z-10 opacity-0 group-hover/jacket:opacity-100 active:scale-95"
               on:click={(e) => playItem(item, e)}
               title={$t('track.play')}
             >
@@ -168,7 +168,7 @@
             <!-- おすすめ度バッジ (右上) -->
             {#if score !== undefined && score > 0 && author?.did !== $userProfile?.did}
               <span
-                class="absolute top-1 right-1 text-[9px] px-1.5 py-0.5 rounded-full bg-purple-900/80 text-purple-300 font-bold z-10 leading-none pointer-events-none"
+                class="absolute top-1 right-1 text-[11px] px-1.5 py-0.5 rounded-full bg-purple-900/80 text-purple-300 font-semibold z-10 leading-none pointer-events-none"
               >
                 {score}%
               </span>
@@ -183,7 +183,7 @@
   {#if selectedItem !== null && selectedTrack !== null}
     <div class="mt-2 p-3 bg-gray-900 border border-gray-800 rounded-xl animate-fade-in flex flex-col gap-3">
       <div>
-        <p class="font-bold text-white text-sm truncate">{selectedItem.record.track}</p>
+        <p class="font-semibold text-white text-sm truncate">{selectedItem.record.track}</p>
         <p class="text-gray-400 text-xs truncate">
           <a
             href="/artist/{encodeURIComponent(selectedItem.record.artist)}"

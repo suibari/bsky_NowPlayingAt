@@ -32,7 +32,7 @@
             </button>
 
             <h2
-                class="text-xl font-bold text-white mb-4 flex items-center gap-2 flex-shrink-0"
+                class="text-xl font-semibold text-white mb-4 flex items-center gap-2 flex-shrink-0"
             >
                 <Info size={24} class="text-green-500" />
                 {$t('info.title')}
@@ -65,12 +65,12 @@
                 <hr class="border-gray-800" />
 
                 <div>
-                    <h3 class="font-bold text-white mb-1">{$t('info.other')}</h3>
+                    <h3 class="font-semibold text-white mb-1">{$t('info.other')}</h3>
                     <p>{$t('info.other.desc')}</p>
                 </div>
 
                 <div>
-                    <h3 class="font-bold text-white mb-1">{$t('info.links')}</h3>
+                    <h3 class="font-semibold text-white mb-1">{$t('info.links')}</h3>
                     <ul class="list-disc pl-5 space-y-1">
                         <li>
                             <a href="/terms" class="text-green-500 hover:underline"

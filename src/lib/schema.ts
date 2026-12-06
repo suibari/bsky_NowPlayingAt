@@ -5,6 +5,9 @@ export const NSID_CONFIG = 'com.suibari.nowplayingat.config';
 export const NSID_REACTION = 'com.suibari.nowplayingat.reaction';
 export const NSID_PLAYLIST = 'com.suibari.nowplayingat.playlist';
 export const NSID_PROFILE = 'com.suibari.nowplayingat.profile';
+export * from '$shared/teal';
+import type { PlaySource } from '$shared/plays';
+export type { PlaySource, PlayView } from '$shared/plays';
 
 // Constellation Source Path
 export const REACTION_SOURCE = `${NSID_REACTION}:subjectUri`;
@@ -26,13 +29,26 @@ export interface Track {
   };
 }
 
+/**
+ * A play as the UI sees it. Legacy `com.suibari.nowplayingat.history` records and
+ * teal plays are both converted to this shape by `$shared/plays` (PlayView), so
+ * the fields below keep their legacy names. The optional tail says where the
+ * play came from.
+ */
 export interface HistoryRecord extends Track {
-  $type: typeof NSID_HISTORY;
+  $type?: string;
   comment?: string;
   postedAt: string;
   // AT-URI of the Bluesky post (app.bsky.feed.post) created for this track, if posted.
   // Used to aggregate app.bsky.feed.like via Constellation backlinks.
   postUri?: string;
+  source?: PlaySource;
+  uri?: string;
+  cid?: string;
+  shareUri?: string;
+  playedAt?: string;
+  sortTime?: number;
+  clientAgent?: string;
 }
 
 export interface ReactionRecord extends Partial<Track> {

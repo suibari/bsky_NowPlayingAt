@@ -34,7 +34,7 @@
       </button>
 
       <h2
-        class="text-xl font-bold text-white mb-5 flex items-center gap-2"
+        class="text-xl font-semibold text-white mb-5 flex items-center gap-2"
       >
         <LogIn size={22} class="text-green-500" />
         {$t("signin.modal.title")}

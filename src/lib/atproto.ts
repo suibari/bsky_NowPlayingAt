@@ -3,8 +3,11 @@ import { Agent as AtpAgent } from '@atproto/api';
 export const publicAgent = new AtpAgent({ service: 'https://public.api.bsky.app' });
 
 // Start OAuth flow: calls server-side route which returns the Bluesky authorize URL
-export async function signIn(handle: string) {
-  const res = await fetch(`/api/auth/login?handle=${encodeURIComponent(handle)}`);
+// `copy: false` comes from the re-sign-in prompt: the legacy history copy is
+// then reserved as declined.
+export async function signIn(handle: string, opts: { copy?: boolean } = {}) {
+  const copyParam = opts.copy === false ? '&copy=0' : '';
+  const res = await fetch(`/api/auth/login?handle=${encodeURIComponent(handle)}${copyParam}`);
   if (!res.ok) throw new Error('Failed to start OAuth flow');
   const { url } = await res.json();
   window.location.href = url;

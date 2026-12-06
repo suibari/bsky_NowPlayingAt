@@ -8,25 +8,25 @@
   import { t } from "$lib/i18n";
   import LangToggle from "$lib/components/LangToggle.svelte";
   import SetupHelpModal from "$lib/components/SetupHelpModal.svelte";
+  import ScrobbleTokenCard from "$lib/components/ScrobbleTokenCard.svelte";
+  import HistoryCopyCard from "$lib/components/HistoryCopyCard.svelte";
 
-  let lastfmUsername = "";
   let autoEnabled = false;
   let attachImage = true;
   let customText = "";
   let postProbability = 100;
   let hideFromFeed = false;
-  let savingLastfm = false;
-  let lastfmSaved = false;
-  let lastfmError = "";
+  let saving = false;
+  let saved = false;
+  let saveError = "";
   let showSetupModal = false;
 
   onMount(async () => {
-    // Load existing Last.fm registration
+    // Load the saved auto-post settings
     try {
       const res = await fetch("/api/register");
       if (res.ok) {
         const data = await res.json();
-        lastfmUsername = data.lastfm_username ?? "";
         autoEnabled = data.enabled ?? false;
         attachImage = data.attach_image ?? true;
         customText = data.custom_text ?? "";
@@ -50,18 +50,16 @@
     goto("/");
   }
 
-  async function saveLastfm() {
-    if (!lastfmUsername.trim()) return;
-    savingLastfm = true;
-    lastfmSaved = false;
-    lastfmError = "";
+  async function saveSettings() {
+    saving = true;
+    saved = false;
+    saveError = "";
 
     try {
       const res = await fetch("/api/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          lastfm_username: lastfmUsername.trim(),
           enabled: autoEnabled,
           attach_image: attachImage,
           custom_text: customText.trim() || null,
@@ -70,19 +68,17 @@
         }),
       });
       if (!res.ok) {
-        const err = await res.json();
-        const code = err.error;
-        const knownCodes = ['LASTFM_USER_NOT_FOUND', 'LASTFM_USERNAME_REQUIRED', 'DB_SAVE_FAILED'];
-        lastfmError = knownCodes.includes(code)
-          ? get(t)(`settings.error.${code}`)
+        const err = await res.json().catch(() => ({}));
+        saveError = err.error === 'DB_SAVE_FAILED'
+          ? get(t)('settings.error.DB_SAVE_FAILED')
           : get(t)('settings.error.save');
       } else {
-        lastfmSaved = true;
+        saved = true;
       }
     } catch {
-      lastfmError = get(t)('settings.error.network');
+      saveError = get(t)('settings.error.network');
     } finally {
-      savingLastfm = false;
+      saving = false;
     }
   }
 </script>
@@ -105,7 +101,7 @@
     </a>
   </div>
 
-  <h1 class="text-3xl font-black text-white mb-8">{$t('settings.title')}</h1>
+  <h1 class="text-3xl font-semibold text-white mb-8">{$t('settings.title')}</h1>
 
   {#if $authState.isLoading}
     <div class="flex items-center justify-center h-64">
@@ -122,7 +118,7 @@
         />
       {/if}
       <div>
-        <h2 class="text-lg font-bold text-white">
+        <h2 class="text-lg font-semibold text-white">
           {$userProfile.displayName || $userProfile.handle}
         </h2>
         <p class="text-gray-400 text-sm">@{$userProfile.handle}</p>
@@ -133,8 +129,8 @@
       <!-- 1. Auto Now Playing -->
       <div class="bg-gray-900 border border-gray-800 rounded-xl p-6">
         <div class="flex items-center gap-3 mb-4">
-          <Music size={22} class="text-green-400" />
-          <h2 class="text-xl font-bold text-white">{$t('settings.autopost.title')}</h2>
+          <Music size={18} strokeWidth={1.5} class="text-gray-400" />
+          <h2 class="text-xl font-semibold text-white">{$t('settings.autopost.title')}</h2>
           <button
             on:click={() => (showSetupModal = true)}
             class="ml-auto flex items-center gap-1 text-xs text-green-400 hover:text-green-300 hover:underline"
@@ -150,17 +146,6 @@
 
         <div class="space-y-4">
           <div class="border-l-2 border-gray-700 pl-4 space-y-4 transition-opacity {autoEnabled ? 'opacity-100' : 'opacity-40'} {autoEnabled ? '' : 'pointer-events-none'}">
-            <div>
-              <label class="block text-sm text-gray-400 mb-1" for="lastfm">{$t('settings.lastfm.label')}</label>
-              <input
-                id="lastfm"
-                type="text"
-                bind:value={lastfmUsername}
-                placeholder="your_lastfm_username"
-                class="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2 text-white placeholder-gray-600 focus:outline-none focus:border-green-500 transition-colors"
-              />
-            </div>
-
             <div>
               <label class="block text-sm text-gray-400 mb-1" for="customText">{$t('settings.customtext.label')}</label>
               <input
@@ -191,7 +176,7 @@
                 <label class="text-sm text-gray-400" for="postProbability">
                   {$t('settings.probability.label')}
                 </label>
-                <span class="text-sm font-bold text-green-400">
+                <span class="text-sm font-semibold text-green-400">
                   {$t('settings.probability.value', { value: String(postProbability) })}
                 </span>
               </div>
@@ -208,8 +193,11 @@
             </div>
           </div>
 
-          <div class="flex items-center justify-between">
-            <span class="text-sm text-gray-400">{$t('settings.autopost.toggle')}</span>
+          <div class="flex items-center justify-between gap-4">
+            <div>
+              <span class="text-sm text-gray-400">{$t('settings.autopost.toggle')}</span>
+              <p class="text-xs text-gray-600 mt-0.5">{$t('settings.autopost.toggle.hint')}</p>
+            </div>
             <button
               on:click={() => (autoEnabled = !autoEnabled)}
               class="relative inline-flex h-6 w-11 items-center rounded-full transition-colors {autoEnabled ? 'bg-green-500' : 'bg-gray-600'}"
@@ -224,8 +212,8 @@
         <!-- Privacy subsection -->
         <div class="border-t border-gray-800 mt-6 pt-6">
           <div class="flex items-center gap-3 mb-2">
-            <Radio size={18} class="text-green-400" />
-            <h3 class="text-xl font-bold text-white">{$t('settings.privacy.title')}</h3>
+            <Radio size={18} strokeWidth={1.5} class="text-gray-400" />
+            <h3 class="text-xl font-semibold text-white">{$t('settings.privacy.title')}</h3>
           </div>
           <p class="text-gray-400 text-sm mb-4">{$t('settings.privacy.description')}</p>
           <div class="flex items-center justify-between">
@@ -243,28 +231,34 @@
 
         <!-- Shared save -->
         <div class="mt-6 space-y-2">
-          {#if lastfmError}
-            <p class="text-red-400 text-sm">{lastfmError}</p>
+          {#if saveError}
+            <p class="text-red-400 text-sm">{saveError}</p>
           {/if}
-          {#if lastfmSaved}
+          {#if saved}
             <p class="text-green-400 text-sm">{$t('settings.saved')}</p>
           {/if}
 
           <button
-            on:click={saveLastfm}
-            disabled={savingLastfm || !lastfmUsername.trim()}
-            class="w-full bg-green-600 hover:bg-green-500 disabled:bg-gray-700 disabled:text-gray-500 text-white font-bold py-3 rounded-lg transition-colors"
+            on:click={saveSettings}
+            disabled={saving}
+            class="w-full bg-green-600 hover:bg-green-500 disabled:bg-gray-700 disabled:text-gray-500 text-white font-semibold py-3 rounded-lg transition-colors"
           >
-            {savingLastfm ? $t('settings.saving') : $t('settings.save')}
+            {saving ? $t('settings.saving') : $t('settings.save')}
           </button>
         </div>
       </div>
 
-      <!-- 2. Language -->
+      <!-- 2. Scrobbler token (ListenBrainz-compatible endpoint) -->
+      <ScrobbleTokenCard />
+
+      <!-- 3. Copying the legacy history into teal plays -->
+      <HistoryCopyCard />
+
+      <!-- 4. Language -->
       <div class="bg-gray-900 border border-gray-800 rounded-xl p-6">
         <div class="flex items-center gap-3 mb-4">
-          <Globe size={22} class="text-green-400" />
-          <h2 class="text-xl font-bold text-white">{$t('settings.language.title')}</h2>
+          <Globe size={18} strokeWidth={1.5} class="text-gray-400" />
+          <h2 class="text-xl font-semibold text-white">{$t('settings.language.title')}</h2>
         </div>
         <div class="flex items-center justify-between">
           <span class="text-sm text-gray-400">{$t('settings.language.label')}</span>
@@ -272,11 +266,11 @@
         </div>
       </div>
 
-      <!-- 3. Sign Out -->
+      <!-- 4. Sign Out -->
       <div class="bg-gray-900 border border-gray-800 rounded-xl p-6">
         <button
           on:click={handleSignOut}
-          class="w-full flex items-center justify-center gap-2 bg-red-900/20 hover:bg-red-900/40 border border-red-900/50 text-red-400 font-bold py-3 rounded-lg transition-colors"
+          class="w-full flex items-center justify-center gap-2 bg-red-900/20 hover:bg-red-900/40 border border-red-900/50 text-red-400 font-semibold py-3 rounded-lg transition-colors"
         >
           <LogOut size={20} />
           {$t('settings.signout')}

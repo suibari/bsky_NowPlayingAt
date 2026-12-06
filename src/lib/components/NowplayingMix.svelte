@@ -38,7 +38,7 @@
 
 {#if $userProfile}
   <div class="bg-gray-900 border border-gray-800 rounded-2xl p-5">
-    <h2 class="text-sm font-bold text-white mb-4 uppercase tracking-wider">
+    <h2 class="text-sm font-semibold text-white mb-4">
       {$t("mix.title")}
     </h2>
 

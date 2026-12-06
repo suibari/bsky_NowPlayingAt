@@ -344,7 +344,7 @@
   {/if}
 
   {#if !loading && totalPlays === 0}
-    <p class="text-gray-500 italic">{$t("profile.report.empty")}</p>
+    <p class="text-gray-500">{$t("profile.report.empty")}</p>
   {:else}
     <!-- Listener title card: fixed genre bars (left) + total plays & title (right) -->
     <div
@@ -353,7 +353,7 @@
       <!-- The order never changes, even while history is loading. -->
       <section class="w-full md:w-1/2 min-w-0" aria-labelledby="genre-chart-title">
         <div class="mb-3">
-          <h2 id="genre-chart-title" class="text-sm font-bold text-white">
+          <h2 id="genre-chart-title" class="text-sm font-semibold text-white">
             {$t("profile.report.genres")}
           </h2>
           <p class="text-[11px] text-gray-500">
@@ -367,7 +367,7 @@
                 <span class="truncate text-[11px] font-medium text-gray-300" title={item.genre}>
                   {item.genre}
                 </span>
-                <span class="shrink-0 text-[11px] font-bold tabular-nums text-gray-400">
+                <span class="shrink-0 text-[11px] font-semibold tabular-nums text-gray-400">
                   {item.count.toLocaleString()}
                 </span>
               </div>
@@ -386,19 +386,19 @@
         class="w-full md:w-1/2 flex flex-col justify-center gap-5 text-center md:text-left"
       >
         <div>
-          <p class="text-xs text-gray-400 font-bold uppercase tracking-wider">
+          <p class="text-xs text-gray-400">
             {$t("profile.report.totalplays")}
           </p>
-          <p class="text-4xl font-black text-white tabular-nums">
+          <p class="text-4xl font-semibold text-white tabular-nums">
             {Math.round($tweenedTotal).toLocaleString()}
           </p>
         </div>
         <div>
-          <p class="text-xs text-gray-400 font-bold uppercase tracking-wider mb-1">
+          <p class="text-xs text-gray-400 mb-1">
             {$t("profile.report.title.label")}
           </p>
           <p
-            class="text-2xl sm:text-3xl font-black text-green-400 leading-tight wrap-break-word"
+            class="text-2xl sm:text-3xl font-semibold text-green-400 leading-tight wrap-break-word"
           >
             {titleText}
           </p>
@@ -413,14 +413,14 @@
 
     <!-- Top 5 tracks -->
     {#if top5.length > 0}
-      <h2 class="text-lg font-bold text-white mb-3">
+      <h2 class="text-lg font-semibold text-white mb-3">
         {$t("profile.report.toptracks")}
       </h2>
       <div class="grid grid-cols-2 md:grid-cols-4 md:grid-rows-2 gap-3 mb-8">
         {#each top5 as item, i (songKey(item.track.artist, item.track.title, item.track.trackUri))}
           <div class="relative {PLACEMENT[i]}">
             <div
-              class="absolute top-2 right-2 z-10 pointer-events-none w-7 h-7 rounded-full bg-black/70 text-green-400 text-sm font-black flex items-center justify-center shadow"
+              class="absolute top-2 right-2 z-10 pointer-events-none w-7 h-7 rounded-full bg-black/70 text-green-400 text-sm font-semibold flex items-center justify-center shadow"
             >
               {i + 1}
             </div>
@@ -435,7 +435,7 @@
     {/if}
 
     <!-- Plays by hour -->
-    <h2 class="text-lg font-bold text-white mb-3">
+    <h2 class="text-lg font-semibold text-white mb-3">
       {$t("profile.report.timeline")}
     </h2>
     <div

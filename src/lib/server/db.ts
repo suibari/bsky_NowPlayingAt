@@ -106,8 +106,9 @@ export async function releaseLock(name: string, owner: string): Promise<void> {
 export interface UserSession {
   did: string;
   bsky_handle: string;
-  lastfm_username: string | null;
   last_scrobble_key: string | null;
+  last_scrobble_ts: string | null;
+  last_detected_uri: string | null;
   enabled: boolean;
   custom_text: string | null;
   attach_image: boolean;
@@ -119,7 +120,6 @@ export interface UserSession {
 export async function upsertSession(data: {
   did: string;
   bsky_handle: string;
-  lastfm_username: string;
   enabled: boolean;
   custom_text?: string | null;
   attach_image?: boolean;
@@ -147,31 +147,12 @@ export async function getSession(did: string): Promise<UserSession | null> {
   return rows[0] ?? null;
 }
 
-export async function getAllEnabledUsers(): Promise<UserSession[]> {
-  const res = await pgFetch(
-    `${env.POSTGREST_URL}/sessions?enabled=eq.true`,
-    { headers: readHeaders() }
-  );
-  return res.json();
-}
-
 export async function upsertHideFromFeed(did: string, bsky_handle: string, hide_from_feed: boolean): Promise<void> {
   await pgFetch(`${env.POSTGREST_URL}/sessions`, {
     method: 'POST',
     headers: { ...writeHeaders(), 'Prefer': 'resolution=merge-duplicates' },
     body: JSON.stringify({ did, bsky_handle, hide_from_feed }),
   });
-}
-
-export async function updateLastScrobble(did: string, key: string): Promise<void> {
-  await pgFetch(
-    `${env.POSTGREST_URL}/sessions?did=eq.${encodeURIComponent(did)}`,
-    {
-      method: 'PATCH',
-      headers: writeHeaders(),
-      body: JSON.stringify({ last_scrobble_key: key, last_scrobble_ts: new Date().toISOString() }),
-    }
-  );
 }
 
 // --- mutes (per-viewer mute list, stored on sessions.muted_dids) ---
@@ -203,4 +184,162 @@ export async function removeMute(viewerDid: string, mutedDid: string): Promise<v
     headers: writeHeaders(),
     body: JSON.stringify({ muted_dids: next }),
   });
+}
+
+/** Remember the last ingested play (resubmission check) without touching last_scrobble_ts. */
+export async function setLastScrobbleKey(did: string, key: string): Promise<void> {
+  await pgFetch(`${env.POSTGREST_URL}/sessions?did=eq.${encodeURIComponent(did)}`, {
+    method: 'PATCH',
+    headers: writeHeaders(),
+    body: JSON.stringify({ last_scrobble_key: key }),
+  });
+}
+
+/** Stamp a Bluesky auto-post (drives the forced hourly post). */
+export async function markAutoPosted(did: string): Promise<void> {
+  await pgFetch(`${env.POSTGREST_URL}/sessions?did=eq.${encodeURIComponent(did)}`, {
+    method: 'PATCH',
+    headers: writeHeaders(),
+    body: JSON.stringify({ last_scrobble_ts: new Date().toISOString() }),
+  });
+}
+
+/**
+ * Claim a detected teal play for processing: true only for the first caller
+ * with this URI. One conditional UPDATE, so concurrent or replayed deliveries
+ * of the same play cannot both pass.
+ */
+export async function claimDetectedUri(did: string, uri: string): Promise<boolean> {
+  const q = `did=eq.${encodeURIComponent(did)}&or=(last_detected_uri.is.null,last_detected_uri.neq.${encodeURIComponent(`"${uri}"`)})`;
+  const res = await pgFetch(`${env.POSTGREST_URL}/sessions?${q}`, {
+    method: 'PATCH',
+    headers: { ...writeHeaders(), Prefer: 'return=representation' },
+    body: JSON.stringify({ last_detected_uri: uri }),
+  });
+  const rows: unknown[] = await res.json();
+  return rows.length > 0;
+}
+
+// --- scrobble tokens (ListenBrainz-compatible ingest) ---
+
+export interface ScrobbleTokenRow {
+  did: string;
+  created_at: string;
+  last_used_at: string | null;
+}
+
+/** Issue or re-issue: the new hash replaces the old one, so the old token stops working at once. */
+export async function upsertScrobbleToken(did: string, tokenHash: string): Promise<void> {
+  await pgFetch(`${env.POSTGREST_URL}/scrobble_tokens`, {
+    method: 'POST',
+    headers: { ...writeHeaders(), Prefer: 'resolution=merge-duplicates' },
+    body: JSON.stringify({ did, token_hash: tokenHash, created_at: new Date().toISOString(), last_used_at: null }),
+  });
+}
+
+export async function deleteScrobbleToken(did: string): Promise<void> {
+  await pgFetch(`${env.POSTGREST_URL}/scrobble_tokens?did=eq.${encodeURIComponent(did)}`, {
+    method: 'DELETE',
+    headers: writeHeaders(),
+  });
+}
+
+export async function getScrobbleToken(did: string): Promise<ScrobbleTokenRow | null> {
+  const res = await pgFetch(
+    `${env.POSTGREST_URL}/scrobble_tokens?did=eq.${encodeURIComponent(did)}&select=did,created_at,last_used_at`,
+    { headers: readHeaders() },
+  );
+  const rows: ScrobbleTokenRow[] = await res.json();
+  return rows[0] ?? null;
+}
+
+export async function findScrobbleTokenByHash(tokenHash: string): Promise<ScrobbleTokenRow | null> {
+  const res = await pgFetch(
+    `${env.POSTGREST_URL}/scrobble_tokens?token_hash=eq.${encodeURIComponent(tokenHash)}&select=did,created_at,last_used_at`,
+    { headers: readHeaders() },
+  );
+  const rows: ScrobbleTokenRow[] = await res.json();
+  return rows[0] ?? null;
+}
+
+const TOKEN_TOUCH_INTERVAL_MS = 60 * 60 * 1000;
+
+/** Update last_used_at, at most once an hour per token, to keep DB writes down. */
+export async function touchScrobbleToken(row: ScrobbleTokenRow, now = Date.now()): Promise<void> {
+  if (row.last_used_at && now - new Date(row.last_used_at).getTime() < TOKEN_TOUCH_INTERVAL_MS) return;
+  await pgFetch(`${env.POSTGREST_URL}/scrobble_tokens?did=eq.${encodeURIComponent(row.did)}`, {
+    method: 'PATCH',
+    headers: writeHeaders(),
+    body: JSON.stringify({ last_used_at: new Date(now).toISOString() }),
+  });
+}
+
+// --- legacy history → teal copy (history_migrations) ---
+
+export type MigrationStatus = 'pending' | 'running' | 'done' | 'declined' | 'failed';
+
+export interface MigrationRow {
+  did: string;
+  status: MigrationStatus;
+  cursor: string | null;
+  copied: number;
+  total: number | null;
+  next_run_at: string;
+  last_error: string | null;
+  updated_at: string;
+}
+
+export async function getMigration(did: string): Promise<MigrationRow | null> {
+  const res = await pgFetch(
+    `${env.POSTGREST_URL}/history_migrations?did=eq.${encodeURIComponent(did)}`,
+    { headers: readHeaders() }
+  );
+  const rows: MigrationRow[] = await res.json();
+  return rows[0] ?? null;
+}
+
+/**
+ * PATCH the row, optionally only while it is in one of `from` (so a decline
+ * that lands mid-batch is not overwritten). Returns the updated row, or null
+ * when nothing matched.
+ */
+export async function updateMigration(
+  did: string,
+  patch: Partial<Omit<MigrationRow, 'did' | 'updated_at'>>,
+  from?: MigrationStatus[],
+): Promise<MigrationRow | null> {
+  let q = `did=eq.${encodeURIComponent(did)}`;
+  if (from?.length) q += `&status=in.(${from.join(',')})`;
+  const res = await pgFetch(`${env.POSTGREST_URL}/history_migrations?${q}`, {
+    method: 'PATCH',
+    headers: { ...writeHeaders(), Prefer: 'return=representation' },
+    body: JSON.stringify({ ...patch, updated_at: new Date().toISOString() }),
+  });
+  const rows: MigrationRow[] = await res.json();
+  return rows[0] ?? null;
+}
+
+/**
+ * Reserve the copy at sign-in with the full scope set: no row → create
+ * (pending, or declined when the user opted out on the re-sign-in prompt);
+ * failed → back to pending; pending / running / declined / done stay.
+ */
+export async function reserveMigration(did: string, declined = false): Promise<MigrationRow | null> {
+  const row = await getMigration(did);
+  if (!row) {
+    await pgFetch(`${env.POSTGREST_URL}/history_migrations`, {
+      method: 'POST',
+      headers: { ...writeHeaders(), Prefer: 'resolution=ignore-duplicates' },
+      body: JSON.stringify({ did, status: declined ? 'declined' : 'pending' }),
+    });
+    return getMigration(did);
+  }
+  if (row.status === 'failed') {
+    return updateMigration(
+      did,
+      { status: declined ? 'declined' : 'pending', last_error: null, next_run_at: new Date().toISOString() },
+      ['failed'],
+    );
+  }
+  return row;
 }

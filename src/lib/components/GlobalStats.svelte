@@ -3,7 +3,7 @@
   import { tweened } from "svelte/motion";
   import { cubicOut } from "svelte/easing";
   import { get } from "svelte/store";
-  import { Loader2, Music } from "lucide-svelte";
+  import { Loader2 } from "lucide-svelte";
   import { t } from "$lib/i18n";
 
   const STATS_REFRESH_MS = 15 * 60 * 1000;
@@ -133,29 +133,24 @@
 </script>
 
 <div class="bg-gray-900 border border-gray-800 rounded-2xl p-5">
-  <h2 class="text-sm font-bold text-white mb-4 uppercase tracking-wider">
+  <h2 class="text-sm font-semibold text-white mb-4">
     {$t("stats.title")}
   </h2>
 
   <!-- Cumulative total -->
   <div class="flex items-center gap-3 mb-5">
-    <div
-      class="w-11 h-11 shrink-0 rounded-full bg-green-500/15 flex items-center justify-center"
-    >
-      <Music class="text-green-500" size={22} />
-    </div>
     <div class="min-w-0">
-      <p class="text-[11px] text-gray-400 font-bold uppercase tracking-wider">
+      <p class="text-xs text-gray-400">
         {$t("stats.total")}
       </p>
-      <p class="text-3xl font-black text-white tabular-nums leading-tight">
+      <p class="text-3xl font-semibold text-white tabular-nums leading-tight">
         {Math.round($tweenedTotal).toLocaleString()}
       </p>
     </div>
   </div>
 
   <!-- Daily chart -->
-  <p class="text-[11px] text-gray-400 font-bold uppercase tracking-wider mb-2">
+  <p class="text-xs text-gray-400 mb-2">
     {$t("stats.daily")}
   </p>
   <div class="relative h-40">
