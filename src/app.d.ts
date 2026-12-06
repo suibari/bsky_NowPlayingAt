@@ -2,6 +2,10 @@
 // for information about these interfaces
 declare global {
 	namespace App {
+		interface Locals {
+			/** Signed-in DID, set by hooks.server.ts from the signed session cookie. */
+			did: string | null;
+		}
 		interface Platform {
 			env: {
 				CACHE: KVNamespace;

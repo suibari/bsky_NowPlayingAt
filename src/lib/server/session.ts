@@ -1,11 +1,21 @@
 import type { RequestEvent } from '@sveltejs/kit';
+import { env } from '$env/dynamic/private';
+import { signSession } from './sessionToken';
 
+export const SESSION_COOKIE = 'npat_session';
+/** The pre-2026-12 unsigned cookie that held the bare DID. Ignored and deleted. */
+export const LEGACY_DID_COOKIE = 'did';
+
+const MAX_AGE = 60 * 60 * 24 * 30; // 30 days
+
+/** The signed-in DID, as verified by hooks.server.ts; null when signed out. */
 export function getDid(event: RequestEvent): string | null {
-  return event.cookies.get('did') ?? null;
+  return event.locals.did ?? null;
 }
 
-export function setDidCookie(event: RequestEvent, did: string): void {
-  event.cookies.set('did', did, {
+export async function setDidCookie(event: RequestEvent, did: string): Promise<void> {
+  const token = await signSession(did, env.SESSION_SECRET ?? '', Math.floor(Date.now() / 1000) + MAX_AGE);
+  event.cookies.set(SESSION_COOKIE, token, {
     path: '/',
     httpOnly: true,
     // Local dev is served over http://127.0.0.1, where a Secure cookie is only
@@ -14,10 +24,13 @@ export function setDidCookie(event: RequestEvent, did: string): void {
     // browser locally; every deployed origin is https: and keeps it.
     secure: event.url.protocol === 'https:',
     sameSite: 'lax',
-    maxAge: 60 * 60 * 24 * 30, // 30 days
+    maxAge: MAX_AGE,
   });
+  event.locals.did = did;
 }
 
 export function clearDidCookie(event: RequestEvent): void {
-  event.cookies.delete('did', { path: '/' });
+  event.cookies.delete(SESSION_COOKIE, { path: '/' });
+  event.cookies.delete(LEGACY_DID_COOKIE, { path: '/' });
+  event.locals.did = null;
 }

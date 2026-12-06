@@ -25,7 +25,7 @@ export const GET: RequestHandler = async (event) => {
     // Insert session row for new users only; ignore if already exists to preserve lastfm settings
     await upsertSession({ did, bsky_handle: handle, lastfm_username: '', enabled: false }, 'ignore');
 
-    setDidCookie(event, did);
+    await setDidCookie(event, did);
   } catch (e: any) {
     console.error('OAuth callback error:', e?.message, 'cause:', e?.cause?.message ?? e?.cause, 'cause2:', e?.cause?.cause?.message ?? e?.cause?.cause, 'stack:', e?.stack);
     throw error(500, 'OAuth callback failed');
