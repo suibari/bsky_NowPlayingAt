@@ -2,11 +2,20 @@ import { publicAgent, getPdsEndpoint } from './atproto.js';
 import { getBacklinks } from './constellation.js';
 import { getHiddenFromFeedDids } from './db.js';
 import { Agent } from '@atproto/api';
-import { NSID_HISTORY, NSID_CONFIG, NSID_REACTION, NSID_PLAYLIST } from './schema.js';
+import { NSID_CONFIG, NSID_REACTION, NSID_PLAYLIST } from './schema.js';
 import type { ReactionRecord, ConstellationRecord, PlaylistRecord } from './schema.js';
 import { recommendSongKey, normalizeArtist } from './normalize.js';
 import { songKey, artistShard, ARTIST_INDEX_SHARDS } from '../../shared/keys.js';
 import type { ArtistIndex as SharedArtistIndex, UserStatsIndex as SharedUserStatsIndex } from '../../shared/kvTypes.js';
+import { artworkUrlFor, listPlays, type ListFn, type RawRecord } from '../../shared/plays.js';
+
+/** listRecords against a user's PDS, shaped for shared/plays. */
+function pdsListFn(pdsAgent: Agent, did: string): ListFn {
+  return async (collection, { cursor, limit }) => {
+    const res = await pdsAgent.com.atproto.repo.listRecords({ repo: did, collection, limit, cursor });
+    return { records: res.data.records as unknown as RawRecord[], cursor: res.data.cursor };
+  };
+}
 
 // --- PLAYLISTS ---
 
@@ -120,8 +129,25 @@ export async function getGlobalTimeline() {
         } catch (e) { console.warn(`Failed fetch ${collection} for ${did}`, e); }
       };
 
+      // Plays: teal (both namespaces) + legacy history, merged and deduped.
+      const fetchPlays = async () => {
+        try {
+          const { plays } = await listPlays(pdsListFn(pdsAgent, did), { limit: 5, pageSize: 10, artworkFallback: artworkUrlFor });
+          for (const p of plays) {
+            batchItems.push({
+              type: 'history',
+              author: profile || { did, handle: 'unknown' },
+              record: p,
+              uri: p.uri,
+              cid: p.cid,
+              indexedAt: p.postedAt,
+            });
+          }
+        } catch (e) { console.warn(`Failed fetch plays for ${did}`, e); }
+      };
+
       await Promise.all([
-        fetchCollection(NSID_HISTORY, 'history'),
+        fetchPlays(),
         fetchCollection(NSID_REACTION, 'reaction'),
         fetchCollection(NSID_PLAYLIST, 'playlist')
       ]);
@@ -286,23 +312,17 @@ export async function scanAllHistory(): Promise<ScanResult> {
         artists: new Map(),
       };
 
-      let cursor: string | undefined;
-      let pages = 0;
-      do {
-        let res;
-        try {
-          res = await pdsAgent.com.atproto.repo.listRecords({
-            repo: did,
-            collection: NSID_HISTORY,
-            limit: 100,
-            cursor,
-          });
-        } catch (e) {
-          console.warn(`[scan] listRecords failed for ${did}`, e);
-          break;
-        }
-        for (const r of res.data.records as any[]) {
-          const v = r.value ?? {};
+      let plays: Awaited<ReturnType<typeof listPlays>>['plays'];
+      try {
+        ({ plays } = await listPlays(pdsListFn(pdsAgent, did), { maxPagesPerCollection: STATS_MAX_PAGES_PER_USER, artworkFallback: artworkUrlFor }));
+      } catch (e) {
+        console.warn(`[scan] listPlays failed for ${did}`, e);
+        plays = [];
+      }
+      {
+        for (const p of plays) {
+          const v: any = p;
+          const r = { uri: p.uri };
           const iso: string = v.postedAt || v.createdAt || '';
           const ts = iso ? new Date(iso).getTime() : NaN;
 
@@ -374,9 +394,7 @@ export async function scanAllHistory(): Promise<ScanResult> {
             }
           }
         }
-        cursor = res.data.cursor;
-        pages++;
-      } while (cursor && pages < STATS_MAX_PAGES_PER_USER);
+      }
 
       if (u.total > 0) userAcc.set(did, u);
     }));
@@ -737,11 +755,12 @@ export async function getHotContent() {
         let keepFetching = true;
         
         while (keepFetching) {
-          const hRes = await pdsAgent.com.atproto.repo.listRecords({ repo: did, collection: NSID_HISTORY, limit: 100, cursor });
-          if (hRes.data.records.length === 0) break;
-          
-          for (const r of hRes.data.records) {
-            const v = (r.value as any) || {};
+          const hRes = await listPlays(pdsListFn(pdsAgent, did), { limit: 100, before: cursor, artworkFallback: artworkUrlFor });
+          if (hRes.plays.length === 0) break;
+
+          for (const p of hRes.plays) {
+            const v: any = p;
+            const r = p;
             const ts = new Date(v.postedAt || v.createdAt || 0).getTime();
             if (ts < Date.now() - HOT_HISTORY_MS) {
               keepFetching = false;
@@ -780,7 +799,7 @@ export async function getHotContent() {
             songPosts.get(key)!.postUris.add(v.postUri);
           }
 
-          cursor = hRes.data.cursor;
+          cursor = hRes.cursor;
           if (!cursor) keepFetching = false;
         }
         

@@ -327,6 +327,14 @@ export function dedupePlays(plays: PlayView[]): PlayView[] {
   return out.filter((p): p is PlayView => p !== null);
 }
 
+/** Same-origin URL that lazily resolves artwork for a play without its own. */
+export function artworkUrlFor(p: Pick<PlayView, 'artist' | 'track' | 'album'>): string {
+  if (!p.artist || !p.track) return '';
+  const q = new URLSearchParams({ artist: p.artist, title: p.track });
+  if (p.album) q.set('album', p.album);
+  return `/api/artwork?${q.toString()}`;
+}
+
 // ---------------------------------------------------------------------------
 // Merge + pagination
 
@@ -344,6 +352,8 @@ export interface ListPlaysOptions {
   pageSize?: number;
   /** URL for plays that have no artwork of their own. */
   artworkFallback?: (p: PlayView) => string;
+  /** Safety cap for full scans: stop each collection after this many pages. */
+  maxPagesPerCollection?: number;
 }
 
 export interface ListPlaysResult {
@@ -374,12 +384,14 @@ class Stream {
   private cursor: string | undefined;
   /** Sort time of the oldest record fetched so far. */
   low = Number.POSITIVE_INFINITY;
+  private pages = 0;
 
   constructor(
     private list: ListFn,
     readonly collection: string,
     startMicros: number | null,
     private pageSize: number,
+    private maxPages = Number.POSITIVE_INFINITY,
   ) {
     this.cursor = startMicros == null ? undefined : tidFromMicros(startMicros, 0);
   }
@@ -399,7 +411,8 @@ class Stream {
       this.low = Math.min(this.low, sortOf(r));
     }
     this.cursor = res.cursor;
-    if (!res.cursor || res.records.length === 0) this.done = true;
+    this.pages++;
+    if (!res.cursor || res.records.length === 0 || this.pages >= this.maxPages) this.done = true;
   }
 }
 
@@ -429,7 +442,7 @@ export async function listPlays(list: ListFn, opts: ListPlaysOptions = {}): Prom
   };
 
   const streams = PLAY_COLLECTIONS.map(
-    ([nsid, source]) => [new Stream(list, nsid, fetchFrom, pageSize), source] as const,
+    ([nsid, source]) => [new Stream(list, nsid, fetchFrom, pageSize, opts.maxPagesPerCollection), source] as const,
   );
   const sortOf = (source: PlaySource) => (r: RawRecord) => toView(r, source).sortTime;
 

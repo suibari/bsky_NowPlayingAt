@@ -1,0 +1,57 @@
+import type { RequestHandler } from './$types';
+import { resolveArtworkUrl } from '$lib/server/artwork';
+
+// Lazy artwork for plays that carry no image (teal plays have no image field).
+// 302 to the resolved image, or 404 so the <img> falls back to its "No Art"
+// state. Results go to the Workers Cache API, not KV: KV writes are capped per
+// day, and an evicted entry here only costs one more lookup.
+const FOUND_TTL = 30 * 24 * 60 * 60;
+const MISSING_TTL = 24 * 60 * 60;
+
+function cacheKey(url: URL, artist: string, title: string, album: string): Request {
+  const k = new URL('/api/artwork', url.origin);
+  const norm = (s: string) => s.normalize('NFKC').trim().toLowerCase();
+  k.searchParams.set('artist', norm(artist));
+  k.searchParams.set('title', norm(title));
+  if (album) k.searchParams.set('album', norm(album));
+  return new Request(k.toString());
+}
+
+export const GET: RequestHandler = async ({ url, platform }) => {
+  const artist = url.searchParams.get('artist')?.trim() ?? '';
+  const title = url.searchParams.get('title')?.trim() ?? '';
+  const album = url.searchParams.get('album')?.trim() ?? '';
+  if (!artist || !title) return new Response('artist and title required', { status: 400 });
+
+  const cache: Cache | undefined = (globalThis as any).caches?.default;
+  const key = cacheKey(url, artist, title, album);
+  if (cache) {
+    const hit = await cache.match(key);
+    if (hit) return hit;
+  }
+
+  let target: string | undefined;
+  try {
+    ({ artworkUrl: target } = await resolveArtworkUrl(artist, title, album || undefined));
+  } catch (e) {
+    console.warn('[artwork] resolve failed:', e);
+  }
+
+  const res = target
+    ? new Response(null, {
+        status: 302,
+        headers: { Location: target, 'Cache-Control': `public, max-age=${FOUND_TTL}` },
+      })
+    : new Response('not found', {
+        status: 404,
+        headers: { 'Cache-Control': `public, max-age=${MISSING_TTL}` },
+      });
+
+  if (cache) {
+    const put = cache.put(key, res.clone()).catch((e) => console.warn('[artwork] cache put failed:', e));
+    const ctx = (platform as any)?.context;
+    if (ctx?.waitUntil) ctx.waitUntil(put);
+    else await put;
+  }
+  return res;
+};

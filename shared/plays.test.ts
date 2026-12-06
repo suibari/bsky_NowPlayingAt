@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import {
   applyShares,
+  artworkUrlFor,
   buildClientAgent,
   buildPlayRecord,
   buildShareRecord,
@@ -248,6 +249,12 @@ describe('listPlays pagination', () => {
     expect(all.plays).toHaveLength(60);
   });
 
+  test('maxPagesPerCollection caps a full scan', async () => {
+    const all = await listPlays(fakeList(store), { pageSize: 5, maxPagesPerCollection: 1 });
+    expect(all.plays.length).toBeLessThanOrEqual(15);
+    expect(all.plays.length).toBeGreaterThan(0);
+  });
+
   test('a failing collection does not hide the others', async () => {
     const base = fakeList(store);
     const list: ListFn = (c, o) => (c === NSID_TEAL_PLAY_ALPHA ? Promise.reject(new Error('x')) : base(c, o));
@@ -258,6 +265,14 @@ describe('listPlays pagination', () => {
   test('applies artwork fallback only to plays without art', async () => {
     const res = await listPlays(fakeList(store), { limit: 3, artworkFallback: (p) => `/api/artwork?t=${p.track}` });
     expect(res.plays[0].img).toBe('/api/artwork?t=t0');
+  });
+});
+
+describe('artworkUrlFor', () => {
+  test('encodes artist, title and album', () => {
+    expect(artworkUrlFor({ artist: 'A&B', track: '夜', album: 'X' })).toBe('/api/artwork?artist=A%26B&title=%E5%A4%9C&album=X');
+    expect(artworkUrlFor({ artist: 'A', track: 'T', album: '' })).toBe('/api/artwork?artist=A&title=T');
+    expect(artworkUrlFor({ artist: '', track: 'T', album: '' })).toBe('');
   });
 });
 

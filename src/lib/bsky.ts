@@ -7,7 +7,7 @@ import { type HistoryRecord, type PlaylistRecord, type ReactionRecord, type Trac
 import type { AppBskyFeedPost, BlobRef } from '@atproto/api';
 import { Agent } from '@atproto/api';
 import { songKey } from '$shared/keys';
-import { listPlays, type ListFn, type RawRecord } from '$shared/plays';
+import { artworkUrlFor, listPlays, type ListFn, type RawRecord } from '$shared/plays';
 
 export const NSID_HISTORY = 'com.suibari.nowplayingat.history';
 export const NSID_CONFIG = 'com.suibari.nowplayingat.config';
@@ -50,7 +50,7 @@ export async function getHistory(did: string, cursor?: string, limit = 50): Prom
   if (!pds) return { records: [] };
 
   const pdsAgent = new Agent({ service: pds });
-  const res = await listPlays(pdsListFn(pdsAgent, did), { before: cursor, limit });
+  const res = await listPlays(pdsListFn(pdsAgent, did), { before: cursor, limit, artworkFallback: artworkUrlFor });
   return {
     records: res.plays.map((p) => ({ uri: p.uri, cid: p.cid, value: p as HistoryRecord })),
     cursor: res.cursor,
