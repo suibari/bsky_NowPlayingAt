@@ -11,6 +11,8 @@
   export let track: Track;
   export let initialReactions: any[] = [];
   export let isProcessing: boolean = false;
+  // Show the emoji palette directly instead of behind a "+" popover.
+  export let inlinePicker: boolean = false;
 
   const dispatch = createEventDispatcher();
 
@@ -37,6 +39,7 @@
   {postUri}
   {track}
   {initialReactions}
+  {inlinePicker}
   on:reaction={handleReaction}
 />
 

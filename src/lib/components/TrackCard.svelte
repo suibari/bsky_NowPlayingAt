@@ -10,7 +10,8 @@
   } from "lucide-svelte";
   import { playUrl } from "$lib/playLink";
   import { songKey } from "$lib/bsky";
-  import TrackActionPane from "$lib/components/TrackActionPane.svelte";
+  import TrackSheet from "$lib/components/TrackSheet.svelte";
+  import { PLACEHOLDER_ART } from "$lib/artwork";
   import { t } from "$lib/i18n";
 
   export let track: Track;
@@ -19,11 +20,12 @@
   let imgErrorCount = 0;
   function handleImgError(e: Event) {
     const img = e.currentTarget as HTMLImageElement;
-    if (imgErrorCount === 0 && fallbackArtworkUrl) {
+    if (img.src.endsWith(PLACEHOLDER_ART)) return;
+    if (imgErrorCount === 0 && fallbackArtworkUrl && !img.src.endsWith(fallbackArtworkUrl)) {
       imgErrorCount++;
       img.src = fallbackArtworkUrl;
     } else {
-      img.src = "https://placehold.co/300x300?text=No+Art";
+      img.src = PLACEHOLDER_ART;
     }
   }
 
@@ -92,7 +94,7 @@
       tabindex="0"
     >
         <img
-          src={track.artworkUrl || "/placeholder_art.png"}
+          src={track.artworkUrl || PLACEHOLDER_ART}
           alt={track.title}
           class="absolute inset-0 w-full h-full object-cover"
           on:error={handleImgError}
@@ -182,7 +184,7 @@
         tabindex="0"
       >
         <img
-          src={track.artworkUrl || "/placeholder_art.png"}
+          src={track.artworkUrl || PLACEHOLDER_ART}
           alt={track.title}
           class="w-full h-full object-cover rounded-md shadow-md bg-gray-800"
           on:error={handleImgError}
@@ -241,40 +243,15 @@
     </div>
   {/if}
 
-  <!-- Expanded Options -->
-  {#if expanded}
-    <div
-      class="flex flex-col gap-3 animate-fade-in {variant === 'square'
-        ? 'mt-2 p-4 bg-gray-900 border border-gray-800 rounded-xl'
-        : 'mt-4 pt-4 border-t border-gray-800'}"
-      on:click|stopPropagation={() => {}}
-    >
-      <TrackActionPane
-        subjectUri={reactionSubjectUri}
-        {postUri}
-        {track}
-        initialReactions={reactionGroups}
-        {isProcessing}
-        on:nowPlaying
-        on:reaction
-        on:addToPlaylist
-      />
-    </div>
-  {/if}
+  <TrackSheet
+    bind:open={expanded}
+    subjectUri={reactionSubjectUri}
+    {postUri}
+    {track}
+    initialReactions={reactionGroups}
+    {isProcessing}
+    on:nowPlaying
+    on:reaction
+    on:addToPlaylist
+  />
 </div>
-
-<style>
-  .animate-fade-in {
-    animation: fadeIn 0.2s ease-out forwards;
-  }
-  @keyframes fadeIn {
-    from {
-      opacity: 0;
-      transform: translateY(-5px);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
-</style>

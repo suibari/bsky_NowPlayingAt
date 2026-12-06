@@ -270,6 +270,8 @@ const translations: Record<Locale, Record<string, string>> = {
     'track.post.bsky': 'Blueskyに投稿',
     'track.add.playlist': 'プレイリストに追加',
     'track.processing': '処理中...',
+    'track.sheet.close': '閉じる',
+    'track.react': 'リアクション',
 
     // --- PlaylistCard ---
     'playlist.tracks': '{{count}} 曲',
@@ -630,6 +632,8 @@ const translations: Record<Locale, Record<string, string>> = {
     'track.post.bsky': 'Post to Bluesky',
     'track.add.playlist': 'Add to Playlist',
     'track.processing': 'Processing...',
+    'track.sheet.close': 'Close',
+    'track.react': 'React',
 
     // --- PlaylistCard ---
     'playlist.tracks': '{{count}} tracks',

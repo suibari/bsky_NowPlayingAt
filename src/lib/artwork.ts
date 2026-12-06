@@ -1,5 +1,8 @@
 import type { BlobRef } from '@atproto/api';
 
+/** Shown when a track has no artwork, or its image fails to load. */
+export const PLACEHOLDER_ART = '/placeholder_art.svg';
+
 /**
  * Resolve the best displayable artwork URL for a history / track-like record.
  *
