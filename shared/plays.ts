@@ -337,10 +337,15 @@ export function dedupePlays(plays: PlayView[]): PlayView[] {
 }
 
 /** Same-origin URL that lazily resolves artwork for a play without its own. */
+export const ARTWORK_RESOLVER_VERSION = '2';
+
 export function artworkUrlFor(p: Pick<PlayView, 'artist' | 'track' | 'album'>): string {
   if (!p.artist || !p.track) return '';
   const q = new URLSearchParams({ artist: p.artist, title: p.track });
   if (p.album) q.set('album', p.album);
+  // Resolver version: browsers cache the redirect for 30 days, so a better
+  // resolver needs a new URL to be seen.
+  q.set('v', ARTWORK_RESOLVER_VERSION);
   return `/api/artwork?${q.toString()}`;
 }
 

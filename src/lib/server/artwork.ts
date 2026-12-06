@@ -1,4 +1,5 @@
 import { env } from '$env/dynamic/private';
+import { pickArtwork, type ArtworkCandidate, type ArtworkQuery } from '$shared/artworkMatch';
 
 const MB_UA = 'NowPlayingAt/1.0 (https://nowplayingat.suibari.com)';
 
@@ -7,32 +8,76 @@ export interface ArtworkResult {
   isYouTube?: boolean;
 }
 
+const SEARCH_TIMEOUT_MS = 8000;
+
+async function getJson(url: string): Promise<any> {
+  const res = await fetch(url, { signal: AbortSignal.timeout(SEARCH_TIMEOUT_MS) });
+  if (!res.ok) throw new Error(`${new URL(url).host} ${res.status}`);
+  return res.json();
+}
+
+/** iTunes Search (Japanese store): strong on anime and J-pop singles. */
+async function itunesCandidates(term: string): Promise<ArtworkCandidate[]> {
+  const data = await getJson(
+    `https://itunes.apple.com/search?country=JP&media=music&entity=song&limit=15&term=${encodeURIComponent(term)}`,
+  );
+  return (data?.results ?? [])
+    .filter((r: any) => r?.artworkUrl100)
+    .map((r: any) => ({
+      artist: String(r.artistName ?? ''),
+      title: String(r.trackName ?? ''),
+      album: String(r.collectionName ?? ''),
+      imageUrl: String(r.artworkUrl100).replace(/\/\d+x\d+bb\./, '/600x600bb.'),
+    }));
+}
+
+async function deezerCandidates(term: string): Promise<ArtworkCandidate[]> {
+  const data = await getJson(`https://api.deezer.com/search?q=${encodeURIComponent(term)}`);
+  return (data?.data ?? [])
+    .map((r: any) => ({
+      artist: String(r.artist?.name ?? ''),
+      title: String(r.title ?? ''),
+      album: String(r.album?.title ?? ''),
+      imageUrl: String(r.album?.cover_xl || r.album?.cover_big || ''),
+    }))
+    .filter((c: ArtworkCandidate) => c.imageUrl);
+}
+
+/** Search both catalogs and keep only results that are this song. */
+async function catalogArtwork(q: ArtworkQuery): Promise<string | undefined> {
+  const settle = async (p: Promise<ArtworkCandidate[]>) =>
+    p.catch((e) => {
+      console.warn('[artwork] catalog search failed:', e);
+      return [] as ArtworkCandidate[];
+    });
+
+  // iTunes first: on equal scores the earlier candidate wins.
+  const both = await Promise.all([
+    settle(itunesCandidates(`${q.artist} ${q.title}`)),
+    settle(deezerCandidates(`${q.artist} ${q.title}`)),
+  ]);
+  let hit = pickArtwork(both.flat(), q);
+  if (hit) return hit.imageUrl;
+
+  // Artist + title can miss when the artist is credited differently or the
+  // title has symbols the search drops; retry with the title alone.
+  const byTitle = await Promise.all([settle(itunesCandidates(q.title)), settle(deezerCandidates(q.title))]);
+  hit = pickArtwork(byTitle.flat(), q);
+  return hit?.imageUrl;
+}
+
 /**
  * Resolve jacket image URL using a fallback chain.
- * Priority: Deezer → MusicBrainz + CAA → YouTube
+ * Priority: iTunes / Deezer (matched on artist and title) → MusicBrainz + CAA → YouTube
  */
 export async function resolveArtworkUrl(
   artist: string,
   title: string,
   album: string | undefined,
 ): Promise<ArtworkResult> {
-  // 1. Deezer API
-  try {
-    const dzQuery = encodeURIComponent(`${artist} ${title}`);
-    const dzRes = await fetch(`https://api.deezer.com/search?q=${dzQuery}`);
-    if (dzRes.ok) {
-      const data = await dzRes.json();
-      if (data.data && data.data.length > 0) {
-        const dzAlbum = data.data[0].album;
-        const imgUrl = dzAlbum?.cover_xl || dzAlbum?.cover_big;
-        if (imgUrl) {
-          return { artworkUrl: imgUrl };
-        }
-      }
-    }
-  } catch (e) {
-    console.warn('[artwork] Deezer fetch failed:', e);
-  }
+  // 1. Catalog search, only accepting results that match the song
+  const fromCatalog = await catalogArtwork({ artist, title, album });
+  if (fromCatalog) return { artworkUrl: fromCatalog };
 
   // 2. MusicBrainz recording search → Cover Art Archive
   try {
