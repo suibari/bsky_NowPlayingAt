@@ -48,7 +48,8 @@
                         <li>{$t('setup.modal.a.step1')}</li>
                         <li>
                             {$t('setup.modal.a.step2')}
-                            <code class="block mt-1 text-xs text-gray-400 break-all">{siteUrl}</code>
+                            <code class="block mt-1 text-xs text-gray-400 break-all">{siteUrl}/1/submit-listens</code>
+                            <code class="block text-xs text-gray-400 break-all">{siteUrl}</code>
                         </li>
                         <li>{$t('setup.modal.a.step3')}</li>
                     </ol>

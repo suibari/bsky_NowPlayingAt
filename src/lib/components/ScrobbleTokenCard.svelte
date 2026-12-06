@@ -70,19 +70,26 @@
   </div>
   <p class="text-gray-400 text-sm mb-5">{$t("settings.token.desc")}</p>
 
-  <div class="mb-5">
-    <span class="block text-sm text-gray-400 mb-1">{$t("settings.token.url")}</span>
-    <div class="flex gap-2">
-      <code class="flex-1 min-w-0 truncate bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-gray-200 select-all">{baseUrl}</code>
-      <button
-        on:click={() => copy(baseUrl, "url")}
-        class="shrink-0 flex items-center gap-1 px-3 rounded-lg border border-gray-700 text-sm text-gray-300 hover:border-green-500 hover:text-white transition-colors"
-      >
-        {#if copied === "url"}<Check size={14} />{:else}<Copy size={14} />{/if}
-        {copied === "url" ? $t("settings.token.copied") : $t("settings.token.copy")}
-      </button>
-    </div>
-    <p class="text-xs text-gray-500 mt-1">{$t("settings.token.urlHint")} <code class="text-gray-400 break-all">{submitUrl}</code></p>
+  <div class="mb-5 space-y-3">
+    {#each [
+      { key: "full", url: submitUrl, label: $t("settings.token.urlFull"), hint: $t("settings.token.urlFullHint") },
+      { key: "base", url: baseUrl, label: $t("settings.token.urlBase"), hint: $t("settings.token.urlBaseHint") },
+    ] as row (row.key)}
+      <div>
+        <span class="block text-sm text-gray-400 mb-1">{row.label}</span>
+        <div class="flex gap-2">
+          <code class="flex-1 min-w-0 truncate bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-gray-200 select-all">{row.url}</code>
+          <button
+            on:click={() => copy(row.url, row.key)}
+            class="shrink-0 flex items-center gap-1 px-3 rounded-lg border border-gray-700 text-sm text-gray-300 hover:border-green-500 hover:text-white transition-colors"
+          >
+            {#if copied === row.key}<Check size={14} />{:else}<Copy size={14} />{/if}
+            {copied === row.key ? $t("settings.token.copied") : $t("settings.token.copy")}
+          </button>
+        </div>
+        <p class="text-xs text-gray-500 mt-1">{row.hint}</p>
+      </div>
+    {/each}
   </div>
 
   {#if freshToken}
