@@ -1,88 +1,24 @@
 <script lang="ts">
-  import { onMount, onDestroy } from "svelte";
-  import { get } from "svelte/store";
-  import { KeyRound, Copy, Check, Loader2, CircleCheck } from "lucide-svelte";
+  import { KeyRound, Copy, Check } from "lucide-svelte";
   import { t, locale } from "$lib/i18n";
+  import { scrobbleToken } from "$lib/scrobbleToken";
+  import TokenReceiveStatus from "./TokenReceiveStatus.svelte";
 
-  type ReceivedPlay = { track: string; artist: string; playedAt: string; client: string };
-  type Status = { issued: boolean; createdAt?: string; lastUsedAt?: string | null; lastPlay?: ReceivedPlay | null };
-
-  // A play counts as "since this token" when it was played after the token was
-  // issued (with slack: scrobblers send the start time of a song already playing).
-  const SINCE_SLACK_MS = 15 * 60_000;
-  const POLL_MS = 10_000;
-  let poll: ReturnType<typeof setInterval> | null = null;
-
-  $: received = status?.issued && status.lastPlay && status.createdAt
-    && Date.parse(status.lastPlay.playedAt) >= Date.parse(status.createdAt) - SINCE_SLACK_MS
-    ? status.lastPlay : null;
-  $: waiting = !!status?.issued && !received;
-  $: setPolling(waiting);
-
-  function setPolling(on: boolean) {
-    if (typeof window === "undefined") return;
-    if (on && !poll) {
-      poll = setInterval(() => { if (document.visibilityState === "visible" && !busy) refresh(); }, POLL_MS);
-    } else if (!on && poll) {
-      clearInterval(poll);
-      poll = null;
-    }
-  }
-
-  async function refresh() {
-    try {
-      const res = await fetch("/api/scrobble-token");
-      if (res.ok) status = await res.json();
-    } catch {
-      // keep the last status; the next poll retries
-    }
-  }
-
-  onDestroy(() => setPolling(false));
-
-  let status: Status | null = null;
-  let freshToken = ""; // shown once, right after issuing
-  let busy = false;
-  let errorMsg = "";
   let copied = "";
 
   const submitUrl = typeof location !== "undefined" ? `${location.origin}/1/submit-listens` : "";
   const baseUrl = typeof location !== "undefined" ? location.origin : "";
 
-  function fmt(iso: string | null | undefined): string {
-    if (!iso) return "";
-    return new Date(iso).toLocaleString(get(locale) === "ja" ? "ja-JP" : "en-US", {
-      dateStyle: "medium",
-      timeStyle: "short",
-    });
-  }
+  $: status = $scrobbleToken.status;
+  $: freshToken = $scrobbleToken.freshToken;
+  $: busy = $scrobbleToken.busy;
+  $: errorMsg = $scrobbleToken.error;
 
-  async function call(method: "GET" | "POST" | "DELETE") {
-    busy = true;
-    errorMsg = "";
-    try {
-      const res = await fetch("/api/scrobble-token", { method });
-      if (!res.ok) throw new Error(String(res.status));
-      const body = await res.json();
-      if (body.token) freshToken = body.token;
-      if (method === "DELETE") freshToken = "";
-      status = body;
-    } catch {
-      errorMsg = get(t)("settings.token.error");
-    } finally {
-      busy = false;
-    }
-  }
+  $: fmt = (iso: string | null | undefined) =>
+    iso ? new Date(iso).toLocaleString($locale === "ja" ? "ja-JP" : "en-US", { dateStyle: "medium", timeStyle: "short" }) : "";
 
-  function issue() {
-    if (status?.issued && !confirm(get(t)("settings.token.reissueConfirm"))) return;
-    call("POST");
-  }
-
-  function revoke() {
-    if (!confirm(get(t)("settings.token.revokeConfirm"))) return;
-    call("DELETE");
-  }
+  const issue = () => scrobbleToken.issue();
+  const revoke = () => scrobbleToken.revoke();
 
   async function copy(text: string, which: string) {
     try {
@@ -93,8 +29,6 @@
       // clipboard blocked; the value is selectable anyway
     }
   }
-
-  onMount(() => call("GET"));
 </script>
 
 <div class="bg-gray-900 border border-gray-800 rounded-xl p-6">
@@ -152,24 +86,7 @@
       {#if !freshToken}
         <code class="mt-2 block bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-gray-500">npat_••••••••••••••••••••••••</code>
       {/if}
-      {#if received}
-        <div class="mt-4 flex items-start gap-2 rounded-lg border border-gray-700 bg-gray-800/60 px-3 py-2.5" aria-live="polite">
-          <CircleCheck size={16} strokeWidth={1.5} class="text-green-400 shrink-0 mt-0.5" />
-          <p class="text-sm text-gray-300 min-w-0">
-            <span class="text-white">{$t("settings.token.received")}</span>
-            <span class="block truncate">{received.track} / {received.artist}</span>
-            <span class="block text-xs text-gray-500">{fmt(received.playedAt)} · {received.client}</span>
-          </p>
-        </div>
-      {:else if waiting}
-        <div class="mt-4 flex items-start gap-2 rounded-lg border border-dashed border-gray-700 px-3 py-2.5" aria-live="polite">
-          <Loader2 size={16} strokeWidth={1.5} class="text-gray-400 shrink-0 mt-0.5 animate-spin" />
-          <p class="text-sm text-gray-400">
-            <span class="text-gray-200">{$t("settings.token.waiting")}</span>
-            <span class="block text-xs text-gray-500 mt-0.5">{$t("settings.token.waitingHint")}</span>
-          </p>
-        </div>
-      {/if}
+      <div class="mt-4"><TokenReceiveStatus /></div>
       <div class="mt-4 flex gap-2">
         <button
           on:click={issue}

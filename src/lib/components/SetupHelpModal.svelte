@@ -3,6 +3,8 @@
     import { createEventDispatcher } from "svelte";
     import { t } from "$lib/i18n";
     import CopyField from "./CopyField.svelte";
+    import TokenIssue from "./TokenIssue.svelte";
+    import TokenReceiveStatus from "./TokenReceiveStatus.svelte";
 
     export let show = false;
 
@@ -64,25 +66,37 @@
                             {$t('setup.modal.ws.step1')}
                             <a href="https://web-scrobbler.com/" target="_blank" rel="noopener noreferrer" class="text-green-400 hover:underline">{$t('setup.modal.ws.step1.link')}</a>
                         </li>
-                        <li>{$t('setup.modal.ws.step2')}</li>
+                        <li>
+                            {$t('setup.modal.ws.step2')}
+                            <TokenIssue />
+                        </li>
                         <li>
                             {$t('setup.modal.ws.step3')}
                             <CopyField value={submitUrl} />
                         </li>
                         <li>{$t('setup.modal.ws.step4')}</li>
-                        <li>{$t('setup.modal.ws.step5')}</li>
+                        <li>
+                            {$t('setup.modal.ws.step5')}
+                            <div class="mt-2"><TokenReceiveStatus /></div>
+                        </li>
                     </ol>
                 {:else if tab === "other"}
                     <p class="text-gray-400 mb-3">{$t('setup.modal.other.desc')}</p>
                     <ol class="list-decimal pl-5 space-y-3">
-                        <li>{$t('setup.modal.other.step1')}</li>
+                        <li>
+                            {$t('setup.modal.other.step1')}
+                            <TokenIssue />
+                        </li>
                         <li>
                             {$t('setup.modal.other.step2')}
                             <CopyField value={siteUrl} />
                             <span class="block text-xs text-gray-500 mt-1.5">{$t('setup.modal.other.step2.full')}</span>
                             <CopyField value={submitUrl} />
                         </li>
-                        <li>{$t('setup.modal.other.step3')}</li>
+                        <li>
+                            {$t('setup.modal.other.step3')}
+                            <div class="mt-2"><TokenReceiveStatus /></div>
+                        </li>
                     </ol>
                 {:else}
                     <p>{$t('setup.modal.teal.desc')}</p>
