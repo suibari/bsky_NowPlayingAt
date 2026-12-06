@@ -54,13 +54,17 @@
                         aria-selected={tab === k}
                         on:click={() => (tab = k)}
                         class="flex-1 px-2 py-1.5 rounded-md text-xs font-semibold transition-colors {tab === k ? 'bg-gray-800 text-white' : 'text-gray-400 hover:text-white'}"
-                    >{$t(`setup.modal.tab.${k}`)}</button>
+                    >
+                        {$t(`setup.modal.tab.${k}`)}
+                        {#if k === "webscrobbler"}<span class="block text-[11px] font-normal text-green-400">{$t('setup.modal.recommended')}</span>{/if}
+                    </button>
                 {/each}
             </div>
 
             <div class="text-sm text-gray-300 leading-relaxed overflow-y-auto pr-2 custom-scrollbar" role="tabpanel">
                 {#if tab === "webscrobbler"}
-                    <p class="text-gray-400 mb-3">{$t('setup.modal.ws.desc')}</p>
+                    <p class="text-gray-400 mb-1">{$t('setup.modal.ws.desc')}</p>
+                    <p class="text-gray-400 mb-3">{$t('setup.modal.ws.why')}</p>
                     <ol class="list-decimal pl-5 space-y-3">
                         <li>
                             {$t('setup.modal.ws.step1')}
@@ -99,8 +103,13 @@
                         </li>
                     </ol>
                 {:else}
+                    <h3 class="font-semibold text-white mb-1">{$t('setup.modal.teal.what.title')}</h3>
+                    <p class="text-gray-400">{$t('setup.modal.teal.what')}</p>
+                    <p class="text-gray-400 mt-2">{$t('setup.modal.teal.trackers')}</p>
+                    <a href="https://teal.fm/start" target="_blank" rel="noopener noreferrer" class="inline-block mt-2 text-green-400 hover:underline">{$t('setup.modal.teal.link')}</a>
+                    <h3 class="font-semibold text-white mt-5 mb-1">{$t('setup.modal.teal.npat.title')}</h3>
                     <p>{$t('setup.modal.teal.desc')}</p>
-                    <p class="text-gray-400 mt-3">{$t('setup.modal.teal.note')}</p>
+                    <p class="text-gray-400 mt-2">{$t('setup.modal.teal.note')}</p>
                 {/if}
 
                 <p class="text-xs text-gray-500 mt-5">{$t('setup.modal.note')}</p>
