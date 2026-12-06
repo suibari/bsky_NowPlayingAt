@@ -1,5 +1,6 @@
 import type { RequestHandler } from './$types';
 import { resolveArtworkUrl } from '$lib/server/artwork';
+import { ARTWORK_RESOLVER_VERSION } from '$shared/plays';
 
 // Lazy artwork for plays that carry no image (teal plays have no image field).
 // 302 to the resolved image, or 404 so the <img> falls back to its "No Art"
@@ -10,6 +11,8 @@ const MISSING_TTL = 24 * 60 * 60;
 
 function cacheKey(url: URL, artist: string, title: string, album: string): Request {
   const k = new URL('/api/artwork', url.origin);
+  // Earlier resolvers' answers stay cached for 30 days; a new version gets new keys.
+  k.searchParams.set('v', ARTWORK_RESOLVER_VERSION);
   const norm = (s: string) => s.normalize('NFKC').trim().toLowerCase();
   k.searchParams.set('artist', norm(artist));
   k.searchParams.set('title', norm(title));
