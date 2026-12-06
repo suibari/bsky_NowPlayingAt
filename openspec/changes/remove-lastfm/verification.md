@@ -42,7 +42,11 @@
 
 ## 3.4 対応クライアントの動作確認
 
-未実施。Web Scrobbler の送信先変更(`add-listenbrainz-ingest` 3.6 と同じ確認)と、teal.fm に記録するクライアントでの検知を、利用者の環境で確認する。結果に応じて、3.5 のモーダルに載せるアプリ名を確定する。
+- Web Scrobbler(Chrome、Spotify Web Player):送信先を完全な URL(`…/1/submit-listens`)にして記録できた(`add-listenbrainz-ingest` の verification 3.6)。
+- multi-scrobbler・Navidrome:未確認。
+- teal.fm に記録するクライアント:実アプリでは未確認。他クライアントの teal 再生を検知する処理は、`add-listenbrainz-ingest` 5.1 で他クライアントを装った play で確認済み。teal 対応クライアントで記録している利用者 2 人の再生が、バナー判定で検出されることは 3.3 で確認した。
+
+以下は当初のメモ:未実施。Web Scrobbler の送信先変更(`add-listenbrainz-ingest` 3.6 と同じ確認)と、teal.fm に記録するクライアントでの検知を、利用者の環境で確認する。結果に応じて、3.5 のモーダルに載せるアプリ名を確定する。
 
 ## 4.x 文面
 

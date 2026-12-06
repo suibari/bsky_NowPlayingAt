@@ -17,7 +17,7 @@
 - [x] 3.3 `POST /1/submit-listens` の `single` を実装する。トークン認証、重複送信の判定、play の同期作成、`waitUntil` での `maybeAutoPost`、セッション失効時の 401 と一時障害時の 503 を含む(確認: ローカル環境から curl で送り、PDS に play ができて 200 が返る。同じ本文の再送で 2 件目ができない)
 - [x] 3.4 `import` を実装する。`applyWrites` で 200 件ずつ書き、投稿はしない。PDS が 429 を返したら `Retry-After` を付けて返す(確認: 300 件の import で 300 件作成され、投稿が 0 件)
 - [x] 3.5 `playing_now` を実装し、`fm.teal.actor.status` を putRecord で更新する(確認: 送信後に PDS の status レコードが更新され、play は増えない)
-- [ ] 3.6 Web Scrobbler(送信先 URL を変えられる)から実際に送り、記録と投稿まで通ることを確認する(確認: 結果を `verification.md` に記録する)
+- [x] 3.6 Web Scrobbler(送信先 URL を変えられる)から実際に送り、記録と投稿まで通ることを確認する(確認: 結果を `verification.md` に記録する)
 
 ## 4. トークン管理の UI と API
 

@@ -71,3 +71,11 @@ Not run here: a normal poller start (`npm start`) writes the hot snapshot to pro
 ## Not yet verified
 
 - 3.6: sending from Web Scrobbler itself needs the maintainer's browser.
+
+## 3.6 Web Scrobbler からの送信(2026-12-06)
+
+- 別の PC の Chrome の Web Scrobbler から、ローカルの dev サーバー(LAN 側に一時的に転送)へ送った。
+- 「API URL」欄には `/1/submit-listens` まで含めた完全な URL が必要。ベース URL だけだと `POST /` になって 405 で失敗する。これを受けて、設定画面に完全な URL とサーバー URL を分けて表示するようにした。
+- Spotify の Web Player で 1 曲再生し、再生時間の半分を過ぎた時点で single が届いた。PDS に `fm.teal.feed.play` が 1 件でき、`submissionClientAgent` は `nowplayingat/2 (+https://nowplayingat.suibari.com; via Web Scrobbler)`。トークンの最終利用日時が更新された。
+- 投稿確率 0% の設定だったため、Bluesky への投稿は行われなかった(設定どおり)。
+- playing_now(再生中ステータス)は、曲の開始時点ではまだ転送を立てる前だったため届いておらず、未確認(curl での確認は 3.5 で済んでいる)。
