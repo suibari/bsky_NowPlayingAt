@@ -11,6 +11,7 @@ import {
   listPlays,
   NSID_LEGACY_HISTORY,
   playRkey,
+  type LegacyHistoryValue,
   type ListFn,
   type PlayView,
   type RawRecord,
@@ -29,7 +30,7 @@ function teal(ms: number, value: Partial<TealPlayRecord>, nsid = NSID_TEAL_PLAY,
   };
 }
 
-function legacy(ms: number, value: Record<string, unknown> = {}, clock = 2): RawRecord {
+function legacy(ms: number, value: Record<string, unknown> = {}, clock = 2): RawRecord<LegacyHistoryValue> {
   return {
     uri: `at://${DID}/${NSID_LEGACY_HISTORY}/${tidFromMs(ms, clock)}`,
     cid: `cid-legacy-${ms}`,
