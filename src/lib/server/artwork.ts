@@ -6,7 +6,7 @@ const MB_UA = 'NowPlayingAt/1.0 (https://nowplayingat.suibari.com)';
 export interface ArtworkResult {
   artworkUrl: string | undefined;
   isYouTube?: boolean;
-  /** No catalog could be reached; a miss should be retried soon, not cached. */
+  /** A lookup failed; keep a miss for only a short time. */
   unreachable?: boolean;
 }
 
@@ -46,6 +46,7 @@ async function deezerCandidates(term: string, lang: 'ja' | 'en'): Promise<Artwor
   const data = await getJson(`https://api.deezer.com/search?q=${encodeURIComponent(term)}`, {
     'Accept-Language': lang,
   });
+  if (data?.error) throw new Error('Deezer search returned an error');
   return (data?.data ?? [])
     .map((r: any) => ({
       artist: String(r.artist?.name ?? ''),
@@ -58,14 +59,16 @@ async function deezerCandidates(term: string, lang: 'ja' | 'en'): Promise<Artwor
 
 interface CatalogResult {
   imageUrl?: string;
-  /** Every search failed, so "not found" means nothing. */
+  /** At least one search could not check for a match. */
   unreachable: boolean;
 }
 
 /** Search the catalogs and keep only results that are this song. */
 async function catalogArtwork(q: ArtworkQuery): Promise<CatalogResult> {
   let answered = 0;
+  let started = 0;
   const settle = async (p: Promise<ArtworkCandidate[]>) => {
+    started++;
     try {
       const r = await p;
       answered++;
@@ -101,7 +104,7 @@ async function catalogArtwork(q: ArtworkQuery): Promise<CatalogResult> {
     hit = pickArtwork(await search(term), q);
     if (hit) return { imageUrl: hit.imageUrl, unreachable: false };
   }
-  return { unreachable: answered === 0 };
+  return { unreachable: answered < started };
 }
 
 /**

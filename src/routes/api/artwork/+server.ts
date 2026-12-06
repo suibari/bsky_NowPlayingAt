@@ -8,8 +8,8 @@ import { ARTWORK_RESOLVER_VERSION } from '$shared/plays';
 // day, and an evicted entry here only costs one more lookup.
 const FOUND_TTL = 30 * 24 * 60 * 60;
 const MISSING_TTL = 24 * 60 * 60;
-// When no catalog answered (rate limits, outages), the miss says nothing about
-// the song; keep it briefly so a burst of the same play does not retry each time.
+// When a source fails, the miss is provisional. Keep it briefly so that repeated
+// lookups for the same play do not immediately retry a failing provider.
 const UNREACHABLE_TTL = 10 * 60;
 
 function cacheKey(url: URL, artist: string, title: string, album: string): Request {
