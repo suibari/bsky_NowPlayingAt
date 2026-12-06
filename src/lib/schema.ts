@@ -5,6 +5,7 @@ export const NSID_CONFIG = 'com.suibari.nowplayingat.config';
 export const NSID_REACTION = 'com.suibari.nowplayingat.reaction';
 export const NSID_PLAYLIST = 'com.suibari.nowplayingat.playlist';
 export const NSID_PROFILE = 'com.suibari.nowplayingat.profile';
+export * from '$shared/teal';
 
 // Constellation Source Path
 export const REACTION_SOURCE = `${NSID_REACTION}:subjectUri`;

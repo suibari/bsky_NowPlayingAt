@@ -2,8 +2,8 @@
 
 ## 1. 下準備
 
-- [ ] 1.1 vitest を devDependency に追加し、`npm test` で `shared/**/*.test.ts` が走るようにする(確認: 空のテストを 1 本置いて `npm test` が成功する)
-- [ ] 1.2 `src/lib/schema.ts` と `server/src/schema.ts` に NSID 定数を追加する(`fm.teal.feed.play` / `fm.teal.alpha.feed.play` / `com.suibari.nowplayingat.share`)。teal play と share の型も追加する(確認: `npm run check` と `server` の `tsc --noEmit` が通る)
+- [x] 1.1 vitest を devDependency に追加し、`npm test` で `shared/**/*.test.ts` が走るようにする(確認: 空のテストを 1 本置いて `npm test` が成功する)
+- [x] 1.2 `src/lib/schema.ts` と `server/src/schema.ts` に NSID 定数を追加する(`fm.teal.feed.play` / `fm.teal.alpha.feed.play` / `com.suibari.nowplayingat.share`)。teal play と share の型も追加する(確認: `npm run check` と `server` の `tsc --noEmit` が通る)
 
 ## 2. 共通の変換層 `shared/plays.ts`
 
