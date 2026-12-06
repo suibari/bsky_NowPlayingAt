@@ -11,24 +11,22 @@
   import ScrobbleTokenCard from "$lib/components/ScrobbleTokenCard.svelte";
   import HistoryCopyCard from "$lib/components/HistoryCopyCard.svelte";
 
-  let lastfmUsername = "";
   let autoEnabled = false;
   let attachImage = true;
   let customText = "";
   let postProbability = 100;
   let hideFromFeed = false;
-  let savingLastfm = false;
-  let lastfmSaved = false;
-  let lastfmError = "";
+  let saving = false;
+  let saved = false;
+  let saveError = "";
   let showSetupModal = false;
 
   onMount(async () => {
-    // Load existing Last.fm registration
+    // Load the saved auto-post settings
     try {
       const res = await fetch("/api/register");
       if (res.ok) {
         const data = await res.json();
-        lastfmUsername = data.lastfm_username ?? "";
         autoEnabled = data.enabled ?? false;
         attachImage = data.attach_image ?? true;
         customText = data.custom_text ?? "";
@@ -52,18 +50,16 @@
     goto("/");
   }
 
-  async function saveLastfm() {
-    if (!lastfmUsername.trim()) return;
-    savingLastfm = true;
-    lastfmSaved = false;
-    lastfmError = "";
+  async function saveSettings() {
+    saving = true;
+    saved = false;
+    saveError = "";
 
     try {
       const res = await fetch("/api/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          lastfm_username: lastfmUsername.trim(),
           enabled: autoEnabled,
           attach_image: attachImage,
           custom_text: customText.trim() || null,
@@ -72,19 +68,17 @@
         }),
       });
       if (!res.ok) {
-        const err = await res.json();
-        const code = err.error;
-        const knownCodes = ['LASTFM_USER_NOT_FOUND', 'LASTFM_USERNAME_REQUIRED', 'DB_SAVE_FAILED'];
-        lastfmError = knownCodes.includes(code)
-          ? get(t)(`settings.error.${code}`)
+        const err = await res.json().catch(() => ({}));
+        saveError = err.error === 'DB_SAVE_FAILED'
+          ? get(t)('settings.error.DB_SAVE_FAILED')
           : get(t)('settings.error.save');
       } else {
-        lastfmSaved = true;
+        saved = true;
       }
     } catch {
-      lastfmError = get(t)('settings.error.network');
+      saveError = get(t)('settings.error.network');
     } finally {
-      savingLastfm = false;
+      saving = false;
     }
   }
 </script>
@@ -152,17 +146,6 @@
 
         <div class="space-y-4">
           <div class="border-l-2 border-gray-700 pl-4 space-y-4 transition-opacity {autoEnabled ? 'opacity-100' : 'opacity-40'} {autoEnabled ? '' : 'pointer-events-none'}">
-            <div>
-              <label class="block text-sm text-gray-400 mb-1" for="lastfm">{$t('settings.lastfm.label')}</label>
-              <input
-                id="lastfm"
-                type="text"
-                bind:value={lastfmUsername}
-                placeholder="your_lastfm_username"
-                class="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2 text-white placeholder-gray-600 focus:outline-none focus:border-green-500 transition-colors"
-              />
-            </div>
-
             <div>
               <label class="block text-sm text-gray-400 mb-1" for="customText">{$t('settings.customtext.label')}</label>
               <input
@@ -248,19 +231,19 @@
 
         <!-- Shared save -->
         <div class="mt-6 space-y-2">
-          {#if lastfmError}
-            <p class="text-red-400 text-sm">{lastfmError}</p>
+          {#if saveError}
+            <p class="text-red-400 text-sm">{saveError}</p>
           {/if}
-          {#if lastfmSaved}
+          {#if saved}
             <p class="text-green-400 text-sm">{$t('settings.saved')}</p>
           {/if}
 
           <button
-            on:click={saveLastfm}
-            disabled={savingLastfm || !lastfmUsername.trim()}
+            on:click={saveSettings}
+            disabled={saving}
             class="w-full bg-green-600 hover:bg-green-500 disabled:bg-gray-700 disabled:text-gray-500 text-white font-semibold py-3 rounded-lg transition-colors"
           >
-            {savingLastfm ? $t('settings.saving') : $t('settings.save')}
+            {saving ? $t('settings.saving') : $t('settings.save')}
           </button>
         </div>
       </div>

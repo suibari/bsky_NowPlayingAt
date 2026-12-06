@@ -8,12 +8,10 @@ import { recommendSongKey, normalizeArtist } from './normalize.js';
 import { songKey, artistShard, ARTIST_INDEX_SHARDS } from '../../shared/keys.js';
 import type { ArtistIndex as SharedArtistIndex, UserStatsIndex as SharedUserStatsIndex } from '../../shared/kvTypes.js';
 import { artworkUrlFor, listPlays, type ListFn, type RawRecord } from '../../shared/plays.js';
-import { fillGenres, getGenreCache, pickArtistsToFill, type GenreSource } from './genres.js';
-import { getGenreTags } from './lastfm.js';
+import { fillGenres, getGenreCache, pickArtistsToFill } from './genres.js';
+import { genreSource } from './genreSource.js';
 import { normalizeGenres } from './ollama.js';
 
-// Where artist genres come from. remove-lastfm swaps this for MusicBrainz/Discogs.
-const genreSource: GenreSource = (artist, sampleTitle) => getGenreTags(artist, sampleTitle ?? '');
 
 /** listRecords against a user's PDS, shaped for shared/plays. */
 function pdsListFn(pdsAgent: Agent, did: string): ListFn {

@@ -29,7 +29,9 @@
       const data = await res.json();
       // Ignore a response for a user who has since signed out or changed.
       if (!$authState.isAuthenticated || $userProfile?.did !== did) return;
-      showSettingsBanner = !data.enabled || !data.lastfm_username;
+      // Shown until plays reach us: no scrobbler token, and no teal plays from
+      // another client in the last 30 days.
+      showSettingsBanner = !!data.setup_needed;
     } catch {
       showSettingsBanner = false;
     }

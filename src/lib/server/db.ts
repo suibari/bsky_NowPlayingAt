@@ -106,7 +106,6 @@ export async function releaseLock(name: string, owner: string): Promise<void> {
 export interface UserSession {
   did: string;
   bsky_handle: string;
-  lastfm_username: string | null;
   last_scrobble_key: string | null;
   last_scrobble_ts: string | null;
   last_detected_uri: string | null;
@@ -121,7 +120,6 @@ export interface UserSession {
 export async function upsertSession(data: {
   did: string;
   bsky_handle: string;
-  lastfm_username: string;
   enabled: boolean;
   custom_text?: string | null;
   attach_image?: boolean;
@@ -149,31 +147,12 @@ export async function getSession(did: string): Promise<UserSession | null> {
   return rows[0] ?? null;
 }
 
-export async function getAllEnabledUsers(): Promise<UserSession[]> {
-  const res = await pgFetch(
-    `${env.POSTGREST_URL}/sessions?enabled=eq.true`,
-    { headers: readHeaders() }
-  );
-  return res.json();
-}
-
 export async function upsertHideFromFeed(did: string, bsky_handle: string, hide_from_feed: boolean): Promise<void> {
   await pgFetch(`${env.POSTGREST_URL}/sessions`, {
     method: 'POST',
     headers: { ...writeHeaders(), 'Prefer': 'resolution=merge-duplicates' },
     body: JSON.stringify({ did, bsky_handle, hide_from_feed }),
   });
-}
-
-export async function updateLastScrobble(did: string, key: string): Promise<void> {
-  await pgFetch(
-    `${env.POSTGREST_URL}/sessions?did=eq.${encodeURIComponent(did)}`,
-    {
-      method: 'PATCH',
-      headers: writeHeaders(),
-      body: JSON.stringify({ last_scrobble_key: key, last_scrobble_ts: new Date().toISOString() }),
-    }
-  );
 }
 
 // --- mutes (per-viewer mute list, stored on sessions.muted_dids) ---

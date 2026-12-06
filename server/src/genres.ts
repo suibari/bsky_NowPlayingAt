@@ -24,7 +24,9 @@ const DAY = 24 * 60 * 60 * 1000;
 export const REFETCH_OK_MS = 30 * DAY;
 export const REFETCH_NONE_MS = 30 * DAY;
 export const RETRY_ERROR_MS = 1 * DAY;
-export const MAX_FILLS_PER_SCAN = 50;
+// MusicBrainz allows ~1 request/s and each artist takes 2+ requests, so a scan
+// tops up a modest number and the cache fills over successive hourly scans.
+export const MAX_FILLS_PER_SCAN = 20;
 
 export function needsFetch(entry: GenreEntry | undefined, now: number): boolean {
   if (!entry) return true;

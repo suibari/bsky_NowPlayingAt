@@ -1,5 +1,6 @@
 // Ollama client (poller-only; Cloudflare can't reach the LAN host).
-// Used solely to map free-form Last.fm tags to canonical genres.
+// Used solely to map free-form genre tags (MusicBrainz genres/tags, Discogs
+// genres/styles) to canonical genres.
 // Returns MULTIPLE genres on purpose: a track/artist is often composite
 // (e.g. 米津玄師 → J-Pop + Rock), and collapsing to one loses signal for the
 // genre-cosine half of the recommendation score.
@@ -21,7 +22,7 @@ export const GENRES = [
 const CANON = new Map(GENRES.map((g) => [g.toLowerCase(), g]));
 
 const SYSTEM_PROMPT =
-  'You are a music genre classifier. Given a list of Last.fm tags for a track or artist, ' +
+  'You are a music genre classifier. Given a list of free-form genre and style tags for a music artist, ' +
   'respond with 1 to 3 genres from this list that best apply, as a comma-separated list, ' +
   'most relevant first, and nothing else: ' +
   GENRES.join(', ') +

@@ -24,8 +24,8 @@ export const GET: RequestHandler = async (event) => {
       // fallback to DID
     }
 
-    // Insert session row for new users only; ignore if already exists to preserve lastfm settings
-    await upsertSession({ did, bsky_handle: handle, lastfm_username: '', enabled: false }, 'ignore');
+    // Insert the settings row for new users only; existing settings are kept.
+    await upsertSession({ did, bsky_handle: handle, enabled: false }, 'ignore');
 
     await setDidCookie(event, did);
 

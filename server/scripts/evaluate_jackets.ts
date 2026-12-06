@@ -11,30 +11,9 @@ const testCases: TestCase[] = [
   { artist: 'きただにひろし', track: 'ウィーアー!' },
 ];
 
-const LASTFM_API_KEY = process.env.LASTFM_API_KEY;
 const RAKUTEN_APP_ID = process.env.RAKUTEN_APP_ID;
 const RAKUTEN_ACCESS_KEY = process.env.RAKUTEN_ACCESS_KEY;
 const YOUTUBE_API_KEY = process.env.YOUTUBE_API_KEY;
-
-async function fetchLastFm(artist: string, track: string): Promise<{ url: string | null; ms: number }> {
-  const start = Date.now();
-  try {
-    const url = `https://ws.audioscrobbler.com/2.0/?method=track.getInfo&api_key=${LASTFM_API_KEY}&artist=${encodeURIComponent(artist)}&track=${encodeURIComponent(track)}&format=json`;
-    const res = await fetch(url);
-    if (!res.ok) return { url: null, ms: Date.now() - start };
-    const data = await res.json();
-    const images = data?.track?.album?.image ?? [];
-    for (const size of ['mega', 'extralarge', 'large']) {
-      const img = images.find((i: any) => i.size === size);
-      if (img?.['#text'] && !img['#text'].includes('2a96cbd8b46e442fc41c2b86b821562f')) {
-        return { url: img['#text'], ms: Date.now() - start };
-      }
-    }
-  } catch (e) {
-    // ignore
-  }
-  return { url: null, ms: Date.now() - start };
-}
 
 async function fetchMusicBrainz(artist: string, track: string): Promise<{ url: string | null; ms: number }> {
   const start = Date.now();
@@ -134,8 +113,7 @@ async function main() {
   const results = [];
 
   for (const t of testCases) {
-    const [lfm, mb, deezer, rakuten, youtube] = await Promise.all([
-      fetchLastFm(t.artist, t.track),
+    const [mb, deezer, rakuten, youtube] = await Promise.all([
       fetchMusicBrainz(t.artist, t.track),
       fetchDeezer(t.artist, t.track),
       fetchRakuten(t.artist, t.track),
@@ -144,7 +122,6 @@ async function main() {
 
     results.push({
       Case: `${t.track} / ${t.artist}`,
-      'Last.fm': lfm.url ? `✅ (${lfm.ms}ms)` : `❌ (${lfm.ms}ms)`,
       'MusicBrainz': mb.url ? `✅ (${mb.ms}ms)` : `❌ (${mb.ms}ms)`,
       'Deezer': deezer.url ? `✅ (${deezer.ms}ms)` : `❌ (${deezer.ms}ms)`,
       'Rakuten Books': rakuten.url ? (rakuten.url === 'API KEY MISSING' ? 'MISSING' : `✅ (${rakuten.ms}ms)`) : `❌ (${rakuten.ms}ms)`,
@@ -152,7 +129,6 @@ async function main() {
     });
 
     console.log(`\n--- Test Case: ${t.track} / ${t.artist} ---`);
-    console.log(`Last.fm URL: ${lfm.url || 'Not found'}`);
     console.log(`MusicBrainz URL: ${mb.url || 'Not found'}`);
     console.log(`Deezer URL: ${deezer.url || 'Not found'}`);
     console.log(`Rakuten Books URL: ${rakuten.url || 'Not found'}`);
