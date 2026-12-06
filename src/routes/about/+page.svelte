@@ -16,7 +16,6 @@
     Send,
     ServerCog,
     Smile,
-    Sparkles,
     UserPlus,
   } from "lucide-svelte";
   import { signUp } from "$lib/atproto";
@@ -230,14 +229,14 @@
       {#if $authState.isAuthenticated}
         <a
           href="/"
-          class="flex items-center gap-1.5 bg-green-500 hover:bg-green-400 text-black font-bold text-sm px-4 py-2 rounded-full transition-colors no-underline hover:no-underline"
+          class="flex items-center gap-1.5 bg-green-500 hover:bg-green-400 text-black font-semibold text-sm px-4 py-2 rounded-full transition-colors no-underline hover:no-underline"
         >
           {$t("about.cta.home")}
         </a>
       {:else}
         <button
           on:click={() => scrollTo("start")}
-          class="flex items-center gap-1.5 bg-green-500 hover:bg-green-400 text-black font-bold text-sm px-4 py-2 rounded-full transition-colors"
+          class="flex items-center gap-1.5 bg-green-500 hover:bg-green-400 text-black font-semibold text-sm px-4 py-2 rounded-full transition-colors"
         >
           {$t("signin")}
         </button>
@@ -253,13 +252,13 @@
   >
     <p
       use:reveal
-      class="text-green-400 text-xs sm:text-sm font-bold tracking-[0.3em] uppercase mb-6"
+      class="text-green-400 text-xs sm:text-sm font-semibold mb-6"
     >
       {$t("about.hero.label")}
     </p>
     <h1
       use:reveal={{ delay: 100 }}
-      class="text-4xl sm:text-6xl md:text-7xl font-black text-white leading-[1.15] tracking-tight max-w-3xl"
+      class="text-4xl sm:text-6xl md:text-7xl font-semibold text-white leading-[1.15] tracking-tight max-w-3xl"
     >
       {$t("about.hero.tagline")}
     </h1>
@@ -275,14 +274,14 @@
     >
       <button
         on:click={() => scrollTo("start")}
-        class="w-full sm:w-auto flex items-center justify-center gap-2 bg-green-500 hover:bg-green-400 text-black font-extrabold text-base px-8 py-4 rounded-full transition-all transform hover:scale-[1.03] active:scale-[0.98]"
+        class="w-full sm:w-auto flex items-center justify-center gap-2 bg-green-500 hover:bg-green-400 text-black font-semibold text-base px-8 py-4 rounded-full transition active:scale-[0.98]"
       >
         {$t("about.hero.cta.start")}
         <ArrowRight size={18} />
       </button>
       <button
         on:click={() => scrollTo("what")}
-        class="w-full sm:w-auto flex items-center justify-center gap-2 border border-gray-600 hover:border-gray-400 text-white font-bold text-base px-8 py-4 rounded-full transition-colors"
+        class="w-full sm:w-auto flex items-center justify-center gap-2 border border-gray-600 hover:border-gray-400 text-white font-semibold text-base px-8 py-4 rounded-full transition-colors"
       >
         {$t("about.hero.cta.explore")}
       </button>
@@ -290,7 +289,7 @@
 
     <button
       on:click={() => scrollTo("what")}
-      class="mt-16 text-gray-500 hover:text-gray-300 transition-colors animate-bounce-slow"
+      class="mt-16 text-gray-500 hover:text-gray-300 transition-colors"
       aria-label={$t("about.hero.scroll")}
     >
       <ChevronDown size={28} />
@@ -302,13 +301,13 @@
     <div class="max-w-5xl mx-auto">
       <p
         use:reveal
-        class="text-green-400 text-xs font-bold tracking-[0.3em] uppercase mb-4 text-center"
+        class="text-gray-500 text-sm mb-4 text-center"
       >
         {$t("about.what.label")}
       </p>
       <h2
         use:reveal={{ delay: 80 }}
-        class="text-3xl sm:text-5xl font-black text-white text-center leading-tight"
+        class="text-3xl sm:text-5xl font-semibold text-white text-center leading-tight"
       >
         {$t("about.what.title")}
       </h2>
@@ -323,15 +322,16 @@
         {#each whatCards as card, i}
           <div use:reveal={{ delay: 120 * i }} class="glass-card p-6 sm:p-7">
             <div
-              class="w-12 h-12 rounded-2xl bg-green-500/15 flex items-center justify-center mb-5"
+              class="w-12 h-12 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center mb-5"
             >
               <svelte:component
                 this={card.icon}
-                size={24}
-                class="text-green-400"
+                size={20}
+                strokeWidth={1.5}
+                class="text-gray-300"
               />
             </div>
-            <h3 class="text-lg font-bold text-white mb-2">
+            <h3 class="text-lg font-semibold text-white mb-2">
               {$t(`about.what.${card.key}.title`)}
             </h3>
             <p class="text-sm text-gray-400 leading-relaxed">
@@ -348,13 +348,13 @@
     <div class="max-w-5xl mx-auto">
       <p
         use:reveal
-        class="text-green-400 text-xs font-bold tracking-[0.3em] uppercase mb-4 text-center"
+        class="text-gray-500 text-sm mb-4 text-center"
       >
         {$t("about.how.label")}
       </p>
       <h2
         use:reveal={{ delay: 80 }}
-        class="text-3xl sm:text-5xl font-black text-white text-center leading-tight"
+        class="text-3xl sm:text-5xl font-semibold text-white text-center leading-tight"
       >
         {$t("about.how.title")}
       </h2>
@@ -363,9 +363,9 @@
         {#each howSteps as step, i}
           <li use:reveal={{ delay: 120 * i }} class="glass-card p-6 sm:p-7">
             <div class="flex items-center gap-3 mb-4">
-              <span class="text-sm font-black text-green-400 tabular-nums">{i + 1}</span>
-              <svelte:component this={step.icon} size={22} class="text-green-400" />
-              <h3 class="text-lg font-bold text-white">{$t(`about.how.${step.key}.title`)}</h3>
+              <span class="text-sm font-semibold text-green-400 tabular-nums">{i + 1}</span>
+              <svelte:component this={step.icon} size={18} strokeWidth={1.5} class="text-gray-400" />
+              <h3 class="text-lg font-semibold text-white">{$t(`about.how.${step.key}.title`)}</h3>
             </div>
             <p class="text-sm text-gray-400 leading-relaxed">{$t(`about.how.${step.key}.desc`)}</p>
           </li>
@@ -379,13 +379,13 @@
     <div class="max-w-5xl mx-auto">
       <p
         use:reveal
-        class="text-green-400 text-xs font-bold tracking-[0.3em] uppercase mb-4 text-center"
+        class="text-gray-500 text-sm mb-4 text-center"
       >
         {$t("about.why.label")}
       </p>
       <h2
         use:reveal={{ delay: 80 }}
-        class="text-3xl sm:text-5xl font-black text-white text-center leading-tight"
+        class="text-3xl sm:text-5xl font-semibold text-white text-center leading-tight"
       >
         {$t("about.why.title")}
       </h2>
@@ -394,16 +394,17 @@
         {#each whyCards as card, i}
           <div use:reveal={{ delay: 100 * i }} class="glass-card p-6 sm:p-8 flex gap-5">
             <div
-              class="w-11 h-11 shrink-0 rounded-2xl bg-green-500/15 flex items-center justify-center"
+              class="w-11 h-11 shrink-0 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center"
             >
               <svelte:component
                 this={card.icon}
-                size={22}
-                class="text-green-400"
+                size={20}
+                strokeWidth={1.5}
+                class="text-gray-300"
               />
             </div>
             <div class="min-w-0">
-              <h3 class="text-lg font-bold text-white mb-2">
+              <h3 class="text-lg font-semibold text-white mb-2">
                 {$t(`about.why.${card.key}.title`)}
               </h3>
               <p class="text-sm text-gray-400 leading-relaxed">
@@ -425,23 +426,23 @@
     <div class="max-w-4xl mx-auto">
       <p
         use:reveal
-        class="text-green-400 text-xs font-bold tracking-[0.3em] uppercase mb-4 text-center"
+        class="text-gray-500 text-sm mb-4 text-center"
       >
         {$t("about.stats.label")}
       </p>
       <h2
         use:reveal={{ delay: 80 }}
-        class="text-3xl sm:text-5xl font-black text-white text-center leading-tight"
+        class="text-3xl sm:text-5xl font-semibold text-white text-center leading-tight"
       >
         {$t("about.stats.title")}
       </h2>
 
       <div use:reveal={{ delay: 160 }} class="mt-12 text-center">
-        <p class="text-xs text-gray-400 font-bold uppercase tracking-[0.2em]">
+        <p class="text-xs text-gray-400">
           {$t("about.stats.total")}
         </p>
         <p
-          class="mt-3 text-6xl sm:text-8xl font-black text-white tabular-nums leading-none"
+          class="mt-3 text-6xl sm:text-8xl font-semibold text-white tabular-nums leading-none"
         >
           {Math.round($tweenedTotal).toLocaleString()}<span
             class="text-2xl sm:text-4xl text-green-500 ml-2 align-baseline"
@@ -453,7 +454,7 @@
 
       <div use:reveal={{ delay: 240 }} class="mt-14 glass-card p-5 sm:p-7">
         <p
-          class="text-[11px] text-gray-400 font-bold uppercase tracking-wider mb-4"
+          class="text-xs text-gray-400 mb-4"
         >
           {$t("about.stats.daily")}
         </p>
@@ -467,15 +468,9 @@
   <!-- ============ START ============ -->
   <section id="start" class="px-5 py-24 sm:py-32 scroll-mt-16">
     <div class="max-w-lg mx-auto text-center">
-      <div
-        use:reveal
-        class="w-14 h-14 mx-auto rounded-2xl bg-green-500/15 flex items-center justify-center mb-7"
-      >
-        <Sparkles size={28} class="text-green-400" />
-      </div>
       <h2
         use:reveal={{ delay: 80 }}
-        class="text-3xl sm:text-5xl font-black text-white leading-tight"
+        class="text-3xl sm:text-5xl font-semibold text-white leading-tight"
       >
         {$t("about.cta.title")}
       </h2>
@@ -492,7 +487,7 @@
           </p>
           <a
             href="/"
-            class="w-full flex items-center justify-center gap-2 bg-green-500 hover:bg-green-400 text-black font-extrabold text-lg py-3.5 rounded-xl transition-all no-underline hover:no-underline"
+            class="w-full flex items-center justify-center gap-2 bg-green-500 hover:bg-green-400 text-black font-semibold text-lg py-3.5 rounded-xl transition no-underline hover:no-underline"
           >
             {$t("about.cta.home")}
             <ArrowRight size={20} />
@@ -505,7 +500,7 @@
             <button
               on:click={handleSignUp}
               disabled={isSigningUp}
-              class="flex items-center justify-center gap-2 w-full border border-gray-700 hover:border-green-500 text-white hover:text-green-400 font-bold py-3 rounded-xl transition-colors disabled:opacity-70"
+              class="flex items-center justify-center gap-2 w-full border border-gray-700 hover:border-green-500 text-white hover:text-green-400 font-semibold py-3 rounded-xl transition-colors disabled:opacity-70"
             >
               {#if isSigningUp}
                 <Loader2 class="animate-spin" size={18} />
@@ -601,22 +596,5 @@
     transform: none;
   }
 
-  .animate-bounce-slow {
-    animation: bounce-slow 2.2s infinite;
-  }
-  @keyframes bounce-slow {
-    0%,
-    100% {
-      transform: translateY(0);
-    }
-    50% {
-      transform: translateY(8px);
-    }
-  }
 
-  @media (prefers-reduced-motion: reduce) {
-    .animate-bounce-slow {
-      animation: none;
-    }
-  }
 </style>

@@ -141,10 +141,10 @@
         />
       {/if}
       <div class="relative p-4 sm:p-6">
-        <p class="text-[10px] text-gray-400 font-bold tracking-widest uppercase">
+        <p class="text-xs text-gray-400">
           {$t("artist.label")}
         </p>
-        <h1 class="mt-1 text-3xl sm:text-4xl font-black tracking-tight text-white break-words">
+        <h1 class="mt-1 text-3xl sm:text-4xl font-semibold tracking-tight text-white break-words">
           {displayName}
         </h1>
         {#if artist}
@@ -166,13 +166,13 @@
     {:else}
       <!-- Top tracks -->
       <section class="mb-10">
-        <h2 class="text-lg font-bold text-white mb-3">{$t("artist.tracks")}</h2>
+        <h2 class="text-lg font-semibold text-white mb-3">{$t("artist.tracks")}</h2>
         <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
           {#each tracks as item (item.key)}
             <div class="relative">
               <TrackCard track={item.track} postUri={item.postUri} />
               <span
-                class="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-black/70 text-[10px] font-bold text-green-300"
+                class="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-black/70 text-[11px] font-semibold text-green-300"
                 title={$t("profile.report.tooltip.plays", { count: String(item.plays) })}
               >
                 {item.plays}
@@ -184,7 +184,7 @@
 
       <!-- Listeners -->
       <section>
-        <h2 class="text-lg font-bold text-white mb-3">{$t("artist.listeners")}</h2>
+        <h2 class="text-lg font-semibold text-white mb-3">{$t("artist.listeners")}</h2>
         {#if visibleListeners.length === 0}
           <p class="text-sm text-gray-500">{$t("artist.listeners.empty")}</p>
         {:else}
@@ -216,7 +216,7 @@
                       <span class="block text-xs text-gray-500 truncate">@{listener.handle}</span>
                     {/if}
                   </span>
-                  <span class="shrink-0 text-xs font-bold text-green-300">{listener.plays}</span>
+                  <span class="shrink-0 text-xs font-semibold text-green-300">{listener.plays}</span>
                 </a>
               </li>
             {/each}

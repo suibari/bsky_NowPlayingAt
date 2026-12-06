@@ -32,7 +32,7 @@
             </button>
 
             <h2
-                class="text-xl font-bold text-white mb-6 flex items-center gap-2 flex-shrink-0"
+                class="text-xl font-semibold text-white mb-6 flex items-center gap-2 flex-shrink-0"
             >
                 <HelpCircle size={24} class="text-green-500" />
                 {$t('setup.modal.title')}
@@ -40,7 +40,7 @@
 
             <ol class="space-y-6 text-sm text-gray-300 leading-relaxed overflow-y-auto pr-2 custom-scrollbar">
                 <li>
-                    <p class="font-bold text-white mb-1">{$t('setup.modal.step1.title')}</p>
+                    <p class="font-semibold text-white mb-1">{$t('setup.modal.step1.title')}</p>
                     <p>{$t('setup.modal.step1.desc')}</p>
                     <a
                         href="https://www.last.fm/join"
@@ -54,7 +54,7 @@
                 <hr class="border-gray-800" />
 
                 <li>
-                    <p class="font-bold text-white mb-1">{$t('setup.modal.step2.title')}</p>
+                    <p class="font-semibold text-white mb-1">{$t('setup.modal.step2.title')}</p>
                     <p>{$t('setup.modal.step2.desc')}</p>
                     <a
                         href="https://www.last.fm/settings/applications"
@@ -68,14 +68,14 @@
                 <hr class="border-gray-800" />
 
                 <li>
-                    <p class="font-bold text-white mb-1">{$t('setup.modal.step3.title')}</p>
+                    <p class="font-semibold text-white mb-1">{$t('setup.modal.step3.title')}</p>
                     <p>{$t('setup.modal.step3.desc')}</p>
                 </li>
             </ol>
 
             <button
                 on:click={close}
-                class="w-full mt-6 bg-gray-700 hover:bg-gray-600 text-white font-bold py-2 rounded-lg transition-colors flex-shrink-0"
+                class="w-full mt-6 bg-gray-700 hover:bg-gray-600 text-white font-semibold py-2 rounded-lg transition-colors flex-shrink-0"
             >
                 {$t('setup.modal.btn.close')}
             </button>

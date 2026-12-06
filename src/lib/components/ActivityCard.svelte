@@ -43,7 +43,7 @@
     <div class="flex-1 min-w-0">
       <div class="text-sm text-gray-300 flex items-center gap-2 flex-wrap">
         <span>
-          <a href={`/profile/${item.author.did}`} class="font-bold text-white! hover:underline">
+          <a href={`/profile/${item.author.did}`} class="font-semibold text-white! hover:underline">
             {item.author.displayName || item.author.handle}
           </a>
           {#if item.type === "history"}
@@ -67,9 +67,9 @@
         <div class="flex justify-end mt-0.5">
           <div class="relative group inline-flex z-100">
             <span
-              class="text-xs px-2 py-0.5 rounded-full bg-purple-900/60 text-purple-300 border border-purple-700/50 cursor-help"
+              class="text-xs text-gray-500 tabular-nums underline decoration-dotted decoration-gray-700 underline-offset-4 cursor-help"
             >
-              ✨ {$t('recommend.score')}: {recommendScore}%
+              {$t('recommend.score')} {recommendScore}%
             </span>
             <div class="absolute bottom-full left-1/2 -translate-x-1/2 mb-1 w-64 bg-gray-900 text-gray-200 text-xs rounded px-2 py-1 pointer-events-none z-50 text-center hidden group-hover:block">
               {$t('recommend.score.tooltip')}

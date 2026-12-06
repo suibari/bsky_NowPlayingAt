@@ -83,7 +83,7 @@
   {#if variant === "square"}
     <!-- SQUARE VARIANT: Last.fm-style jacket card -->
     <div
-      class="relative aspect-square w-full rounded-xl overflow-hidden cursor-pointer bg-gray-800 ring-1 ring-gray-800 transition-all duration-300 hover:ring-green-500/50"
+      class="relative aspect-square w-full rounded-xl overflow-hidden cursor-pointer bg-gray-800 ring-1 ring-gray-800 transition duration-300 hover:ring-green-500/50"
       class:ring-2={expanded}
       class:ring-green-500={expanded}
       on:click={toggleExpand}
@@ -139,7 +139,7 @@
       <div
         class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/60 to-transparent p-3 pt-8 pointer-events-none"
       >
-        <h3 class="font-bold text-white truncate leading-tight">
+        <h3 class="font-semibold text-white truncate leading-tight">
           {track.title}
         </h3>
         <p class="text-gray-200 text-sm truncate">
@@ -153,7 +153,7 @@
           <p class="text-gray-400 text-xs truncate">{track.album}</p>
         {/if}
         {#if track.comment}
-          <p class="text-white/80 text-xs mt-1 italic truncate">
+          <p class="text-white/80 text-xs mt-1 truncate">
             "{track.comment}"
           </p>
         {/if}
@@ -162,7 +162,7 @@
   {:else}
     <!-- BAR VARIANT: classic horizontal bar -->
     <div
-      class="bg-gray-900 border border-gray-800 rounded-xl p-4 relative flex gap-4 items-center transition-all duration-300 hover:border-green-500/50 hover:shadow-lg hover:shadow-green-900/10"
+      class="bg-gray-900 border border-gray-800 rounded-xl p-4 relative flex gap-4 items-center transition-colors duration-150 hover:border-gray-600"
       class:ring-2={expanded}
       class:ring-green-500={expanded}
     >
@@ -199,7 +199,7 @@
         class="grow min-w-0 flex flex-col justify-center min-h-16 cursor-pointer pr-10"
         on:click={toggleExpand}
       >
-        <h3 class="font-bold text-white truncate text-lg leading-tight">
+        <h3 class="font-semibold text-white truncate text-lg leading-tight">
           {track.title}
         </h3>
         <p class="text-gray-400 text-sm truncate">
@@ -213,7 +213,7 @@
           <p class="text-gray-500 text-xs truncate">{track.album}</p>
         {/if}
         {#if track.comment}
-          <p class="text-white/80 text-sm mt-1 italic wrap-break-word line-clamp-2">
+          <p class="text-white/80 text-sm mt-1 wrap-break-word line-clamp-2">
             "{track.comment}"
           </p>
         {/if}

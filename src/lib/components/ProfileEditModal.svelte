@@ -242,7 +242,7 @@
     class="bg-gray-900 border border-gray-700 rounded-xl p-6 w-full max-w-md shadow-2xl max-h-[90vh] overflow-y-auto"
   >
     <div class="flex justify-between items-center mb-4">
-      <h2 class="text-xl font-bold text-white">{$t("profile.edit.title")}</h2>
+      <h2 class="text-xl font-semibold text-white">{$t("profile.edit.title")}</h2>
       <button
         on:click={requestClose}
         disabled={saving}
@@ -256,7 +256,7 @@
     <p class="text-xs text-gray-500 mb-4">{$t("profile.edit.note")}</p>
 
     <label class="block mb-5">
-      <span class="block text-sm font-bold text-gray-300 mb-2">
+      <span class="block text-sm font-semibold text-gray-300 mb-2">
         {$t("profile.edit.displayname")}
       </span>
       <input
@@ -272,7 +272,7 @@
       </span>
     </label>
 
-    <p class="text-sm font-bold text-gray-300 mb-2">{$t("profile.edit.avatar")}</p>
+    <p class="text-sm font-semibold text-gray-300 mb-2">{$t("profile.edit.avatar")}</p>
 
     {#if img}
       <div class="flex flex-col items-center">
@@ -329,7 +329,7 @@
     {/if}
 
     <label
-      class="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-full bg-gray-800 text-gray-200 text-sm font-bold hover:bg-gray-700 transition-colors cursor-pointer"
+      class="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-full bg-gray-800 text-gray-200 text-sm font-semibold hover:bg-gray-700 transition-colors cursor-pointer"
     >
       <ImagePlus size={16} />
       {img ? $t("profile.edit.change") : $t("profile.edit.pick")}
@@ -351,7 +351,7 @@
       <button
         on:click={handleSave}
         disabled={!canSave}
-        class="px-4 py-2 rounded-lg bg-green-600 hover:bg-green-500 text-white font-bold transition-colors disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center gap-2"
+        class="px-4 py-2 rounded-lg bg-green-600 hover:bg-green-500 text-white font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center gap-2"
       >
         {#if saving}
           <Loader2 class="w-4 h-4 animate-spin" />

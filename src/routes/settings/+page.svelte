@@ -106,7 +106,7 @@
     </a>
   </div>
 
-  <h1 class="text-3xl font-black text-white mb-8">{$t('settings.title')}</h1>
+  <h1 class="text-3xl font-semibold text-white mb-8">{$t('settings.title')}</h1>
 
   {#if $authState.isLoading}
     <div class="flex items-center justify-center h-64">
@@ -123,7 +123,7 @@
         />
       {/if}
       <div>
-        <h2 class="text-lg font-bold text-white">
+        <h2 class="text-lg font-semibold text-white">
           {$userProfile.displayName || $userProfile.handle}
         </h2>
         <p class="text-gray-400 text-sm">@{$userProfile.handle}</p>
@@ -134,8 +134,8 @@
       <!-- 1. Auto Now Playing -->
       <div class="bg-gray-900 border border-gray-800 rounded-xl p-6">
         <div class="flex items-center gap-3 mb-4">
-          <Music size={22} class="text-green-400" />
-          <h2 class="text-xl font-bold text-white">{$t('settings.autopost.title')}</h2>
+          <Music size={18} strokeWidth={1.5} class="text-gray-400" />
+          <h2 class="text-xl font-semibold text-white">{$t('settings.autopost.title')}</h2>
           <button
             on:click={() => (showSetupModal = true)}
             class="ml-auto flex items-center gap-1 text-xs text-green-400 hover:text-green-300 hover:underline"
@@ -192,7 +192,7 @@
                 <label class="text-sm text-gray-400" for="postProbability">
                   {$t('settings.probability.label')}
                 </label>
-                <span class="text-sm font-bold text-green-400">
+                <span class="text-sm font-semibold text-green-400">
                   {$t('settings.probability.value', { value: String(postProbability) })}
                 </span>
               </div>
@@ -228,8 +228,8 @@
         <!-- Privacy subsection -->
         <div class="border-t border-gray-800 mt-6 pt-6">
           <div class="flex items-center gap-3 mb-2">
-            <Radio size={18} class="text-green-400" />
-            <h3 class="text-xl font-bold text-white">{$t('settings.privacy.title')}</h3>
+            <Radio size={18} strokeWidth={1.5} class="text-gray-400" />
+            <h3 class="text-xl font-semibold text-white">{$t('settings.privacy.title')}</h3>
           </div>
           <p class="text-gray-400 text-sm mb-4">{$t('settings.privacy.description')}</p>
           <div class="flex items-center justify-between">
@@ -257,7 +257,7 @@
           <button
             on:click={saveLastfm}
             disabled={savingLastfm || !lastfmUsername.trim()}
-            class="w-full bg-green-600 hover:bg-green-500 disabled:bg-gray-700 disabled:text-gray-500 text-white font-bold py-3 rounded-lg transition-colors"
+            class="w-full bg-green-600 hover:bg-green-500 disabled:bg-gray-700 disabled:text-gray-500 text-white font-semibold py-3 rounded-lg transition-colors"
           >
             {savingLastfm ? $t('settings.saving') : $t('settings.save')}
           </button>
@@ -270,8 +270,8 @@
       <!-- 3. Language -->
       <div class="bg-gray-900 border border-gray-800 rounded-xl p-6">
         <div class="flex items-center gap-3 mb-4">
-          <Globe size={22} class="text-green-400" />
-          <h2 class="text-xl font-bold text-white">{$t('settings.language.title')}</h2>
+          <Globe size={18} strokeWidth={1.5} class="text-gray-400" />
+          <h2 class="text-xl font-semibold text-white">{$t('settings.language.title')}</h2>
         </div>
         <div class="flex items-center justify-between">
           <span class="text-sm text-gray-400">{$t('settings.language.label')}</span>
@@ -283,7 +283,7 @@
       <div class="bg-gray-900 border border-gray-800 rounded-xl p-6">
         <button
           on:click={handleSignOut}
-          class="w-full flex items-center justify-center gap-2 bg-red-900/20 hover:bg-red-900/40 border border-red-900/50 text-red-400 font-bold py-3 rounded-lg transition-colors"
+          class="w-full flex items-center justify-center gap-2 bg-red-900/20 hover:bg-red-900/40 border border-red-900/50 text-red-400 font-semibold py-3 rounded-lg transition-colors"
         >
           <LogOut size={20} />
           {$t('settings.signout')}

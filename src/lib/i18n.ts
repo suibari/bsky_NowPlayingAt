@@ -26,7 +26,7 @@ const translations: Record<Locale, Record<string, string>> = {
   ja: {
     // --- Main page: banner ---
     'banner.bold': '再生履歴をBlueskyに自動投稿',
-    'banner.desc': 'できます！Last.fm と連携してスマホ・PCで再生した曲を自動投稿しましょう。',
+    'banner.desc': 'できます。Last.fm と連携してスマホ・PCで再生した曲を自動投稿しましょう。',
     'banner.cta': '設定はこちら →',
 
     // --- Main page: search ---
@@ -79,7 +79,7 @@ const translations: Record<Locale, Record<string, string>> = {
     'discovery.listening': 'が聴いています',
     'discovery.reacted': 'がリアクションしました',
     'discovery.playlist': 'がプレイリストを作成しました',
-    'discovery.empty': 'まだリアクションがありません。一番乗りしましょう！',
+    'discovery.empty': 'まだリアクションがありません。一番乗りしましょう',
     'discovery.error': 'フィードを読み込めませんでした',
     'group.count': '{{count}}曲',
     'recommend.score': 'おすすめ度',
@@ -87,7 +87,7 @@ const translations: Record<Locale, Record<string, string>> = {
 
     // --- Main page: playlist modal ---
     'playlist.modal.title': 'プレイリストに追加',
-    'playlist.modal.empty': 'プレイリストが見つかりません。プロフィールページから作成してください！',
+    'playlist.modal.empty': 'プレイリストが見つかりません。プロフィールページから作成してください',
 
     // --- Main page: login ---
     'redirect': 'リダイレクト中...',
@@ -95,11 +95,11 @@ const translations: Record<Locale, Record<string, string>> = {
 
     // --- Alerts / confirms ---
     'confirm.post': '"{{title}}" をBlueskyに投稿しますか？',
-    'alert.posted': 'Blueskyに投稿しました！',
-    'alert.history': '再生履歴に登録しました！',
+    'alert.posted': 'Blueskyに投稿しました',
+    'alert.history': '再生履歴に登録しました',
     'alert.failed': '処理に失敗しました: ',
     'alert.signinfailed': 'サインインに失敗しました: ',
-    'alert.addedto': '"{{name}}" に追加しました！',
+    'alert.addedto': '"{{name}}" に追加しました',
     'alert.addfailed': '追加に失敗しました: ',
 
     // --- Track count ---
@@ -180,7 +180,7 @@ const translations: Record<Locale, Record<string, string>> = {
     'profile.report.tooltip.plays': '{{count}}回',
     'profile.playlist.new': '新規プレイリスト作成',
     'profile.playlist.prompt': 'プレイリスト名を入力してください:',
-    'profile.playlist.created': 'プレイリストを作成しました！',
+    'profile.playlist.created': 'プレイリストを作成しました',
     'profile.playlist.createfailed': '作成に失敗しました: ',
     'profile.playlist.empty': '空のプレイリスト',
     'profile.playlist.notfound': 'プレイリストが見つかりません。',
@@ -253,16 +253,16 @@ const translations: Record<Locale, Record<string, string>> = {
     'setup.modal.step2.link': 'Last.fm アプリ連携設定 →',
     'setup.modal.step2.skip': '設定済みの場合は 3. へ',
     'setup.modal.step3.title': '3. なうぷれあっとにユーザー名を登録する',
-    'setup.modal.step3.desc': 'このページの「Last.fm ユーザー名」欄にLast.fmのユーザー名を入力して「保存する」をクリックすれば、last.fmの再生履歴をなうぷれあっとが自動で読み込みます！',
+    'setup.modal.step3.desc': 'このページの「Last.fm ユーザー名」欄にLast.fmのユーザー名を入力して「保存する」をクリックすれば、last.fmの再生履歴をなうぷれあっとが自動で読み込みます',
     'setup.modal.btn.close': '閉じる',
     'setup.help.btn': 'セットアップ方法',
 
     // --- InfoModal ---
     'info.title': 'なうぷれあっと について',
     'info.p1': 'なうぷれあっと（以下、本アプリ）は AT protocol の音楽共有サービスです。',
-    'info.li1': '自分の再生した曲を検索してシェアしよう！',
-    'info.li2': 'オリジナルのプレイリストを作ってシェアしよう！',
-    'info.li3': 'ビビッときた曲、プレイリストには絵文字リアクションを送ろう！',
+    'info.li1': '自分の再生した曲を検索してシェアしよう',
+    'info.li2': 'オリジナルのプレイリストを作ってシェアしよう',
+    'info.li3': 'ビビッときた曲、プレイリストには絵文字リアクションを送ろう',
     'info.dev.pre': '本アプリは ',
     'info.dev.post': ' 個人が趣味で開発しています。',
     'info.storage': '再生履歴やプレイリストなどはユーザーのPDSに保存されます。OAuthセッションと自動投稿設定は、機能提供のため運営者が利用するデータベースに保存されます。詳しくはプライバシーポリシーをご確認ください。',
@@ -390,7 +390,7 @@ const translations: Record<Locale, Record<string, string>> = {
     'discovery.listening': 'is listening to',
     'discovery.reacted': 'reacted with',
     'discovery.playlist': 'created a playlist',
-    'discovery.empty': 'No reactions yet. Be the first!',
+    'discovery.empty': 'No reactions yet. Be the first',
     'discovery.error': 'Failed to load feed',
     'group.count': '{{count}} tracks',
     'recommend.score': 'Match',
@@ -398,7 +398,7 @@ const translations: Record<Locale, Record<string, string>> = {
 
     // --- Main page: playlist modal ---
     'playlist.modal.title': 'Add to Playlist',
-    'playlist.modal.empty': 'No playlists found. Create one from your profile!',
+    'playlist.modal.empty': 'No playlists found. Create one from your profile',
 
     // --- Main page: login ---
     'redirect': 'Redirecting...',
@@ -406,11 +406,11 @@ const translations: Record<Locale, Record<string, string>> = {
 
     // --- Alerts / confirms ---
     'confirm.post': 'Post "{{title}}" to Bluesky?',
-    'alert.posted': 'Posted to Bluesky!',
-    'alert.history': 'Added to history!',
+    'alert.posted': 'Posted to Bluesky',
+    'alert.history': 'Added to history',
     'alert.failed': 'Failed: ',
     'alert.signinfailed': 'Sign in failed: ',
-    'alert.addedto': 'Added to "{{name}}"!',
+    'alert.addedto': 'Added to "{{name}}"',
     'alert.addfailed': 'Failed to add: ',
 
     // --- Track count ---
@@ -491,7 +491,7 @@ const translations: Record<Locale, Record<string, string>> = {
     'profile.report.tooltip.plays': '{{count}} plays',
     'profile.playlist.new': 'New Playlist',
     'profile.playlist.prompt': 'Enter playlist name:',
-    'profile.playlist.created': 'Playlist created!',
+    'profile.playlist.created': 'Playlist created',
     'profile.playlist.createfailed': 'Failed to create: ',
     'profile.playlist.empty': 'Empty playlist',
     'profile.playlist.notfound': 'No playlists found.',
@@ -564,16 +564,16 @@ const translations: Record<Locale, Record<string, string>> = {
     'setup.modal.step2.link': 'Last.fm connected apps →',
     'setup.modal.step2.skip': 'Already connected? Skip to 3.',
     'setup.modal.step3.title': '3. Enter your username in NowPlayingAt',
-    'setup.modal.step3.desc': 'Enter your Last.fm username in the "Last.fm Username" field on this page and click "Save" — NowPlayingAt will then automatically pull your Last.fm listening history!',
+    'setup.modal.step3.desc': 'Enter your Last.fm username in the "Last.fm Username" field on this page and click "Save" — NowPlayingAt will then automatically pull your Last.fm listening history',
     'setup.modal.btn.close': 'Close',
     'setup.help.btn': 'Setup Guide',
 
     // --- InfoModal ---
     'info.title': 'About NowPlayingAt',
     'info.p1': 'NowPlayingAt is a music sharing service built on AT protocol.',
-    'info.li1': 'Search and share tracks you\'ve been listening to!',
-    'info.li2': 'Create original playlists and share them!',
-    'info.li3': 'Send emoji reactions to tracks and playlists you love!',
+    'info.li1': 'Search and share tracks you\'ve been listening to',
+    'info.li2': 'Create original playlists and share them',
+    'info.li3': 'Send emoji reactions to tracks and playlists you love',
     'info.dev.pre': '',
     'info.dev.post': ' is developing this as a personal hobby project.',
     'info.storage': 'Listening history, playlists and similar data are stored on your PDS. OAuth sessions and auto-post settings are stored in a database used by the Operator to provide the Service. See the Privacy Policy for details.',

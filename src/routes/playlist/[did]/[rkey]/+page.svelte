@@ -97,7 +97,7 @@
         await savePlaylist();
       }
 
-      alert("Shared to Bluesky!");
+      alert("Shared to Bluesky");
       closeShareModal();
     } catch (e) {
       console.error("Failed to share:", e);
@@ -313,7 +313,7 @@
   {:else if playlistRecord}
     <div class="mb-8 border-b border-gray-800 pb-6 relative">
       <div class="flex justify-between items-start gap-4">
-        <h1 class="text-4xl font-black text-white mb-2 pr-12 break-words">
+        <h1 class="text-4xl font-semibold text-white mb-2 pr-12 break-words">
           {(playlistRecord.value as any).name || "Unnamed Playlist"}
         </h1>
         {#if isOwner}
@@ -330,21 +330,21 @@
         Created by
         <a
           href={`/profile/${did}`}
-          class="text-green-500 hover:underline font-bold"
+          class="text-green-500 hover:underline font-semibold"
         >
           {authorProfile?.displayName || authorProfile?.handle || "User"}
         </a>
         <span>• {tracks.length} songs</span>
         {#if saving}
-          <span class="text-green-500 text-xs ml-2 animate-pulse"
-            >Saving changes...</span
+          <span class="text-gray-400 text-xs ml-2"
+            >Saving…</span
           >
         {/if}
       </p>
 
       <!-- Playlist Reaction -->
       <div class="flex items-center gap-2">
-        <span class="text-xs text-gray-500 uppercase font-bold tracking-wider"
+        <span class="text-xs text-gray-500 font-semibold"
           >Reactions:</span
         >
         <ReactionBar
@@ -405,7 +405,7 @@
         class="bg-gray-900 border border-gray-700 rounded-xl p-6 w-full max-w-md shadow-2xl"
       >
         <div class="flex justify-between items-center mb-4">
-          <h2 class="text-xl font-bold text-white">Share Playlist</h2>
+          <h2 class="text-xl font-semibold text-white">Share Playlist</h2>
           <button
             on:click={closeShareModal}
             class="text-gray-400 hover:text-white"
@@ -443,7 +443,7 @@
         <button
           on:click={handleShare}
           disabled={sharing}
-          class="w-full bg-blue-500 hover:bg-blue-400 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold py-3 rounded-lg flex items-center justify-center gap-2 transition-colors"
+          class="w-full bg-blue-500 hover:bg-blue-400 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold py-3 rounded-lg flex items-center justify-center gap-2 transition-colors"
         >
           {#if sharing}
             <Loader2 class="animate-spin" size={18} /> Sharing...

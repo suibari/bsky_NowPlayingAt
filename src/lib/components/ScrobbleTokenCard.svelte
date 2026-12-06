@@ -65,8 +65,8 @@
 
 <div class="bg-gray-900 border border-gray-800 rounded-xl p-6">
   <div class="flex items-center gap-3 mb-4">
-    <KeyRound size={22} class="text-green-400" />
-    <h2 class="text-xl font-bold text-white">{$t("settings.token.title")}</h2>
+    <KeyRound size={18} strokeWidth={1.5} class="text-gray-400" />
+    <h2 class="text-xl font-semibold text-white">{$t("settings.token.title")}</h2>
   </div>
   <p class="text-gray-400 text-sm mb-5">{$t("settings.token.desc")}</p>
 
@@ -92,7 +92,7 @@
         <code class="flex-1 min-w-0 break-all bg-gray-950 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white select-all">{freshToken}</code>
         <button
           on:click={() => copy(freshToken, "token")}
-          class="shrink-0 flex items-center gap-1 px-3 rounded-lg bg-green-600 hover:bg-green-500 text-sm font-bold text-white transition-colors"
+          class="shrink-0 flex items-center gap-1 px-3 rounded-lg bg-green-600 hover:bg-green-500 text-sm font-semibold text-white transition-colors"
         >
           {#if copied === "token"}<Check size={14} />{:else}<Copy size={14} />{/if}
           {copied === "token" ? $t("settings.token.copied") : $t("settings.token.copy")}
@@ -115,14 +115,14 @@
         <button
           on:click={issue}
           disabled={busy}
-          class="flex-1 bg-gray-800 hover:bg-gray-700 border border-gray-700 disabled:opacity-50 text-white font-bold py-2.5 rounded-lg transition-colors"
+          class="flex-1 bg-gray-800 hover:bg-gray-700 border border-gray-700 disabled:opacity-50 text-white font-semibold py-2.5 rounded-lg transition-colors"
         >
           {$t("settings.token.reissue")}
         </button>
         <button
           on:click={revoke}
           disabled={busy}
-          class="flex-1 bg-red-900/20 hover:bg-red-900/40 border border-red-900/50 disabled:opacity-50 text-red-400 font-bold py-2.5 rounded-lg transition-colors"
+          class="flex-1 bg-red-900/20 hover:bg-red-900/40 border border-red-900/50 disabled:opacity-50 text-red-400 font-semibold py-2.5 rounded-lg transition-colors"
         >
           {$t("settings.token.revoke")}
         </button>
@@ -132,7 +132,7 @@
       <button
         on:click={issue}
         disabled={busy}
-        class="w-full bg-green-600 hover:bg-green-500 disabled:bg-gray-700 disabled:text-gray-500 text-white font-bold py-3 rounded-lg transition-colors"
+        class="w-full bg-green-600 hover:bg-green-500 disabled:bg-gray-700 disabled:text-gray-500 text-white font-semibold py-3 rounded-lg transition-colors"
       >
         {$t("settings.token.issue")}
       </button>
