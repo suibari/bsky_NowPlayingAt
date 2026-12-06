@@ -1,11 +1,11 @@
 import { json, error, isHttpError } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { env } from '$env/dynamic/private';
+import { hasServiceAuthorization } from '$lib/server/serviceAuth';
 import { Agent } from '@atproto/api';
 import { createSessionOAuthClient, restoreOAuthSession } from '$lib/server/oauth';
 import { claimDetectedUri } from '$lib/server/db';
 import { maybeAutoPost } from '$lib/server/autoPost';
-import { hasServiceAuthorization } from '$lib/server/serviceAuth';
 import { NSID_TEAL_PLAY, type TealPlayRecord } from '$shared/teal';
 
 // Called by the home server's Jetstream detection with a teal play another
