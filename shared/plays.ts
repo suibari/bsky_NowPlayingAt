@@ -61,7 +61,8 @@ export interface PlayView {
   album: string;
   trackUri: string;
   img: string;
-  imgBlob?: unknown;
+  // BlobRef-shaped JSON from the PDS; `any` so web code can treat it as BlobRef.
+  imgBlob?: any;
   genres?: string[];
   links: { spotify?: string; youtube?: string };
   comment?: string;

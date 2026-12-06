@@ -397,9 +397,8 @@
     history = history.filter((_, i) => i !== idx);
 
     try {
-      const rkey = item.uri.split("/").pop();
-      if (rkey) {
-        await deleteHistoryRecord(rkey);
+      if (item.uri) {
+        await deleteHistoryRecord(item.uri);
         // The cached full-history scan (artist tags, report) now holds a record
         // that no longer exists.
         if (did) invalidateHistoryScan(did);

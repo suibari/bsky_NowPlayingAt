@@ -7,6 +7,7 @@ import { type HistoryRecord, type PlaylistRecord, type ReactionRecord, type Trac
 import type { AppBskyFeedPost, BlobRef } from '@atproto/api';
 import { Agent } from '@atproto/api';
 import { songKey } from '$shared/keys';
+import { listPlays, type ListFn, type RawRecord } from '$shared/plays';
 
 export const NSID_HISTORY = 'com.suibari.nowplayingat.history';
 export const NSID_CONFIG = 'com.suibari.nowplayingat.config';
@@ -28,7 +29,20 @@ export async function createHistoryRecord(track: MusicTrack, imgBlob?: string | 
   return res.json();
 }
 
-export async function getHistory(did: string, cursor?: string): Promise<{
+/** listRecords against a user's PDS, shaped for `$shared/plays`. */
+function pdsListFn(pdsAgent: Agent, did: string): ListFn {
+  return async (collection, { cursor, limit }) => {
+    const res = await pdsAgent.com.atproto.repo.listRecords({ repo: did, collection, limit, cursor });
+    return { records: res.data.records as unknown as RawRecord[], cursor: res.data.cursor };
+  };
+}
+
+/**
+ * One page of a user's plays, newest first: teal plays (both namespaces) and
+ * legacy history merged, shares applied, duplicates removed. `cursor` is the
+ * opaque value from the previous page.
+ */
+export async function getHistory(did: string, cursor?: string, limit = 50): Promise<{
   records: { uri: string, cid: string, value: HistoryRecord }[];
   cursor?: string;
 }> {
@@ -36,15 +50,10 @@ export async function getHistory(did: string, cursor?: string): Promise<{
   if (!pds) return { records: [] };
 
   const pdsAgent = new Agent({ service: pds });
-  const res = await pdsAgent.com.atproto.repo.listRecords({
-    repo: did,
-    collection: NSID_HISTORY,
-    limit: 50,
-    cursor,
-  });
+  const res = await listPlays(pdsListFn(pdsAgent, did), { before: cursor, limit });
   return {
-    records: res.data.records as unknown as { uri: string, cid: string, value: HistoryRecord }[],
-    cursor: res.data.cursor,
+    records: res.plays.map((p) => ({ uri: p.uri, cid: p.cid, value: p as HistoryRecord })),
+    cursor: res.cursor,
   };
 }
 
@@ -127,11 +136,12 @@ export function invalidateHistoryScan(did: string) {
   historyScans.delete(did);
 }
 
-export async function deleteHistoryRecord(rkey: string) {
+/** Delete one of my plays by AT-URI (teal play with its share, or legacy history). */
+export async function deleteHistoryRecord(uri: string) {
   const res = await fetch('/api/history', {
     method: 'DELETE',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ rkey }),
+    body: JSON.stringify({ uri }),
   });
   if (!res.ok) throw new Error('Failed to delete history record');
   return res.json();
