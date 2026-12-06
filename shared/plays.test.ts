@@ -75,6 +75,16 @@ describe('fromTealPlay (design mapping table)', () => {
     expect(v.source).toBe('teal-alpha');
   });
 
+  test('treats a non-string client agent from a record as missing', () => {
+    const raw = teal(T0, { submissionClientAgent: 1 as unknown as string });
+    for (const musicServiceUri of [undefined, 'https://open.spotify.com/']) {
+      const play = fromTealPlay({ ...raw, value: { ...raw.value, musicServiceUri } });
+      expect(play.clientAgent).toBeUndefined();
+      expect(play.provider).toBe(musicServiceUri ? 'open.spotify.com' : undefined);
+      expect(isNowPlayingAtPlay(play)).toBe(false);
+    }
+  });
+
   test('detects YouTube links and tolerates non-TID rkeys', () => {
     const v = fromTealPlay({
       uri: `at://${DID}/${NSID_TEAL_PLAY}/self`,
