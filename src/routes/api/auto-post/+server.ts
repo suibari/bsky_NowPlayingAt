@@ -5,12 +5,11 @@ import { Agent } from '@atproto/api';
 import { createSessionOAuthClient, restoreOAuthSession } from '$lib/server/oauth';
 import { claimDetectedUri } from '$lib/server/db';
 import { maybeAutoPost } from '$lib/server/autoPost';
-import { NSID_TEAL_PLAY, type TealPlayRecord } from '$shared/teal';
+import { detectedPlayKey, readDetectedPlay } from '$shared/detectedPlay';
 
 // Called by the home server's Jetstream detection with a teal play another
-// client already wrote: { did, play: { uri, cid, value } }. Nothing is
-// recorded here; the play is only put through the auto-post decision, once
-// per URI (Jetstream catch-up replays overlap).
+// client already wrote. Only the reference is used as a hint; the authenticated
+// PDS supplies the current record before it is claimed for auto-posting.
 export const POST: RequestHandler = async (event) => {
   const auth = event.request.headers.get('Authorization');
   if (!auth || auth !== `Bearer ${env.NOWPLAYINGAT_SHARED_SECRET}`) {
@@ -18,24 +17,26 @@ export const POST: RequestHandler = async (event) => {
   }
 
   const body = await event.request.json().catch(() => null);
-  const did: string | undefined = body?.did;
-  const play = body?.play as { uri?: string; cid?: string; value?: TealPlayRecord } | undefined;
-  if (!did || !play?.uri || !play.cid || !play.value?.trackName) {
-    throw error(400, 'did and play { uri, cid, value } required');
+  const did: unknown = body?.did;
+  const uri: unknown = body?.play?.uri;
+  const cid: unknown = body?.play?.cid;
+  if (typeof did !== 'string' || !did || typeof uri !== 'string' || typeof cid !== 'string' || !cid) {
+    throw error(400, 'did and play { uri, cid } required');
   }
-  if (!play.uri.startsWith(`at://${did}/${NSID_TEAL_PLAY}/`)) throw error(400, 'play does not belong to did');
-
-  if (!(await claimDetectedUri(did, play.uri))) {
-    return json({ ok: true, duplicate: true });
-  }
+  const rkey = detectedPlayKey(did, uri);
+  if (!rkey) throw error(400, 'Invalid play URI for DID');
 
   try {
     const oauthClient = await createSessionOAuthClient(event.url.origin, did);
     const session = await restoreOAuthSession(oauthClient, did, event);
+    const agent = new Agent(session);
+    const play = await readDetectedPlay(agent.com.atproto.repo, did, rkey, { uri, cid });
+    if (!play) return json({ ok: true, decision: 'record_mismatch', posted: false });
+    if (!(await claimDetectedUri(did, play.uri))) return json({ ok: true, duplicate: true });
     const result = await maybeAutoPost({
-      agent: new Agent(session),
+      agent,
       did,
-      play: { uri: play.uri, cid: play.cid, value: play.value },
+      play,
       kind: 'detected',
       receivedAt: new Date(),
     });
