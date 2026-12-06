@@ -70,3 +70,26 @@ export async function upsertArtistGenres(rows: ArtistGenreRow[]): Promise<void> 
     [JSON.stringify(rows)]
   );
 }
+
+// --- Jetstream detection (see jetstream.ts) ---
+
+/** Users whose teal plays from other clients are checked for auto-posting. */
+export async function getAutoPostDids(): Promise<string[]> {
+  const res = await pool.query<{ did: string }>(
+    'SELECT did FROM nowplayingat.sessions WHERE enabled = true AND post_probability > 0'
+  );
+  return res.rows.map((r) => r.did);
+}
+
+export async function loadJetstreamCursor(): Promise<number | null> {
+  const res = await pool.query<{ time_us: string }>('SELECT time_us FROM nowplayingat.jetstream_cursor WHERE id = 1');
+  return res.rows[0] ? Number(res.rows[0].time_us) : null;
+}
+
+export async function saveJetstreamCursor(timeUs: number): Promise<void> {
+  await pool.query(
+    `INSERT INTO nowplayingat.jetstream_cursor (id, time_us, saved_at) VALUES (1, $1, now())
+     ON CONFLICT (id) DO UPDATE SET time_us = excluded.time_us, saved_at = excluded.saved_at`,
+    [timeUs]
+  );
+}
