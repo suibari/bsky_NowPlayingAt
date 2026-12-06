@@ -5,6 +5,8 @@ import type { PlayInput } from './plays';
 
 export type ListenType = 'single' | 'import' | 'playing_now';
 export const MAX_IMPORT = 1000;
+// A teal record's TID has a 53-bit Unix timestamp in microseconds.
+const MAX_LISTENED_AT = Math.floor(Number.MAX_SAFE_INTEGER / 1_000_000);
 
 export interface ParsedListen {
   input: PlayInput;
@@ -57,8 +59,11 @@ function parseOne(raw: unknown, listenType: ListenType, receivedAt: Date, index:
   let listenedAt: number | undefined;
   if (listenType !== 'playing_now' && item.listened_at !== undefined) {
     const n = numberOr(item.listened_at);
-    if (n === undefined) return `payload[${index}].listened_at must be a positive unix timestamp`;
-    listenedAt = Math.floor(n);
+    const seconds = Math.floor(n ?? 0);
+    if (seconds < 1 || seconds > MAX_LISTENED_AT) {
+      return `payload[${index}].listened_at must be a positive unix timestamp representable as a TID`;
+    }
+    listenedAt = seconds;
   }
   if (listenType === 'import' && listenedAt === undefined) {
     return `payload[${index}].listened_at is required for import`;

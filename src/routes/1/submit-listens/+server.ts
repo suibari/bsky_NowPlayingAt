@@ -3,6 +3,7 @@ import type { Agent } from '@atproto/api';
 import { getSession, setLastScrobbleKey } from '$lib/server/db';
 import { maybeAutoPost } from '$lib/server/autoPost';
 import { tokenFromAuthHeader } from '$lib/server/scrobbleToken';
+import { readBoundedJson, RequestBodyTooLarge } from '$lib/server/readBoundedJson';
 import {
   agentFor,
   background,
@@ -18,6 +19,7 @@ import { buildPlayRecord, playRkey } from '$shared/plays';
 import { NSID_TEAL_PLAY, NSID_TEAL_STATUS, type TealStatusRecord } from '$shared/teal';
 
 const APPLY_WRITES_MAX = 200;
+const MAX_SUBMIT_BODY_BYTES = 1024 * 1024;
 const STATUS_TTL_MS = 10 * 60 * 1000;
 const OK = { status: 'ok' };
 
@@ -30,8 +32,9 @@ export const POST: RequestHandler = async (event) => {
 
   let body: unknown;
   try {
-    body = await event.request.json();
-  } catch {
+    body = await readBoundedJson(event.request, MAX_SUBMIT_BODY_BYTES);
+  } catch (e) {
+    if (e instanceof RequestBodyTooLarge) return lbError(413, 'Listen payload is too large.');
     return lbError(400, 'Cannot parse JSON document.');
   }
   const parsed = parseSubmitListens(body, receivedAt);
