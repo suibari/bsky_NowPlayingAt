@@ -6,6 +6,7 @@
     export let show = false;
 
     const dispatch = createEventDispatcher();
+    const siteUrl = typeof location !== "undefined" ? location.origin : "https://nowplayingat.suibari.com";
 
     function close() {
         dispatch("close");
@@ -27,51 +28,41 @@
             <button
                 on:click={close}
                 class="absolute top-4 right-4 text-gray-400 hover:text-white z-10"
+                aria-label={$t('setup.modal.btn.close')}
             >
                 <X size={24} />
             </button>
 
-            <h2
-                class="text-xl font-semibold text-white mb-6 flex items-center gap-2 flex-shrink-0"
-            >
-                <HelpCircle size={24} class="text-green-500" />
+            <h2 class="text-xl font-semibold text-white mb-4 flex items-center gap-2 flex-shrink-0">
+                <HelpCircle size={20} strokeWidth={1.5} class="text-gray-400" />
                 {$t('setup.modal.title')}
             </h2>
 
-            <ol class="space-y-6 text-sm text-gray-300 leading-relaxed overflow-y-auto pr-2 custom-scrollbar">
-                <li>
-                    <p class="font-semibold text-white mb-1">{$t('setup.modal.step1.title')}</p>
-                    <p>{$t('setup.modal.step1.desc')}</p>
-                    <a
-                        href="https://www.last.fm/join"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        class="text-green-400 hover:underline mt-2 inline-block"
-                    >{$t('setup.modal.step1.link')}</a>
-                    <p class="text-gray-500 text-xs mt-2">{$t('setup.modal.step1.skip')}</p>
-                </li>
+            <div class="space-y-6 text-sm text-gray-300 leading-relaxed overflow-y-auto pr-2 custom-scrollbar">
+                <p class="text-gray-400">{$t('setup.modal.intro')}</p>
+
+                <section>
+                    <h3 class="font-semibold text-white mb-1">{$t('setup.modal.a.title')}</h3>
+                    <p>{$t('setup.modal.a.desc')}</p>
+                    <ol class="list-decimal pl-5 mt-3 space-y-1.5 text-gray-300">
+                        <li>{$t('setup.modal.a.step1')}</li>
+                        <li>
+                            {$t('setup.modal.a.step2')}
+                            <code class="block mt-1 text-xs text-gray-400 break-all">{siteUrl}</code>
+                        </li>
+                        <li>{$t('setup.modal.a.step3')}</li>
+                    </ol>
+                </section>
 
                 <hr class="border-gray-800" />
 
-                <li>
-                    <p class="font-semibold text-white mb-1">{$t('setup.modal.step2.title')}</p>
-                    <p>{$t('setup.modal.step2.desc')}</p>
-                    <a
-                        href="https://www.last.fm/settings/applications"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        class="text-green-400 hover:underline mt-2 inline-block"
-                    >{$t('setup.modal.step2.link')}</a>
-                    <p class="text-gray-500 text-xs mt-2">{$t('setup.modal.step2.skip')}</p>
-                </li>
+                <section>
+                    <h3 class="font-semibold text-white mb-1">{$t('setup.modal.b.title')}</h3>
+                    <p>{$t('setup.modal.b.desc')}</p>
+                </section>
 
-                <hr class="border-gray-800" />
-
-                <li>
-                    <p class="font-semibold text-white mb-1">{$t('setup.modal.step3.title')}</p>
-                    <p>{$t('setup.modal.step3.desc')}</p>
-                </li>
-            </ol>
+                <p class="text-xs text-gray-500">{$t('setup.modal.note')}</p>
+            </div>
 
             <button
                 on:click={close}
@@ -82,20 +73,3 @@
         </div>
     </div>
 {/if}
-
-<style>
-    .custom-scrollbar::-webkit-scrollbar {
-        width: 6px;
-    }
-    .custom-scrollbar::-webkit-scrollbar-track {
-        background: rgba(255, 255, 255, 0.05);
-        border-radius: 3px;
-    }
-    .custom-scrollbar::-webkit-scrollbar-thumb {
-        background: rgba(255, 255, 255, 0.2);
-        border-radius: 3px;
-    }
-    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-        background: rgba(255, 255, 255, 0.3);
-    }
-</style>

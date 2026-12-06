@@ -81,7 +81,7 @@
   });
 
   async function loadReactions() {
-    // Auto-post (Last.fm) tracks have no trackUri => no subjectUri, but they
+    // Plays without a track link (e.g. from a scrobbler) have no trackUri => no subjectUri, but they
     // still have a postUri whose Bluesky likes we can show.
     if (!subjectUri && !postUri) return;
     loadingReactions = true;

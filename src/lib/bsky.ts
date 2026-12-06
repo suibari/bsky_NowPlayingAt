@@ -388,6 +388,6 @@ export async function hydrateReactions(records: ConstellationRecord[]): Promise<
 
 // --- SONG KEY ---
 
-// Stable per-song key. Auto-posts (Last.fm) have no trackUri, so we key songs by
+// Stable per-song key. Plays without a track link (e.g. from a scrobbler) have no trackUri, so we key songs by
 // normalized artist::title and fall back to trackUri/subjectUri only if both empty.
 export { songKey };

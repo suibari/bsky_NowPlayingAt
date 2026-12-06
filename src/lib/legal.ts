@@ -21,21 +21,21 @@ const termsJa: LegalDocument = {
   title: '利用規約',
   description: '「なうぷれあっと」の利用条件を定める利用規約です。',
   updatedLabel: '制定・最終更新',
-  updatedAt: '2026年9月12日',
+  updatedAt: '2026年12月6日',
   introduction:
     'この利用規約（以下「本規約」）は、すいばり（以下「運営者」）が提供する「なうぷれあっと」（以下「本サービス」）の利用条件を定めるものです。本サービスを利用する方（以下「利用者」）は、本規約に同意したうえで本サービスを利用してください。',
   sections: [
     {
       title: '1. 本サービスについて',
       paragraphs: [
-        '本サービスは、AT Protocol 上で再生履歴、プレイリスト、リアクションなどを記録・共有し、Bluesky や Last.fm などの外部サービスと連携できる無料の音楽共有サービスです。',
+        '本サービスは、AT Protocol 上で再生履歴、プレイリスト、リアクションなどを記録・共有し、Bluesky や teal.fm 対応アプリ、ListenBrainz 互換の scrobbler などの外部サービスと連携できる無料の音楽共有サービスです。',
         '本サービスは個人が非営利で運営するオープンソースのサービスであり、機能、提供期間およびサポートの継続を保証するものではありません。',
       ],
     },
     {
       title: '2. アカウントと外部サービス',
       paragraphs: [
-        '一部の機能には、AT Protocol に対応するアカウントおよび PDS が必要です。自動投稿機能には Last.fm アカウントが必要です。',
+        '一部の機能には、AT Protocol に対応するアカウントおよび PDS が必要です。再生の自動記録には、ListenBrainz 互換の scrobbler または teal.fm に記録するアプリが必要です。',
         '利用者は、連携する外部サービスの規約およびプライバシーポリシーにも従うものとします。外部サービスのアカウント、認証情報および連携設定は、利用者自身の責任で管理してください。',
       ],
     },
@@ -104,7 +104,7 @@ const privacyJa: LegalDocument = {
   title: 'プライバシーポリシー',
   description: '「なうぷれあっと」における利用者情報の取扱いについて説明します。',
   updatedLabel: '制定・最終更新',
-  updatedAt: '2026年9月12日',
+  updatedAt: '2026年12月6日',
   introduction:
     'すいばり（以下「運営者」）は、「なうぷれあっと」（以下「本サービス」）における利用者に関する情報を、次のとおり取り扱います。',
   sections: [
@@ -113,9 +113,10 @@ const privacyJa: LegalDocument = {
       paragraphs: ['本サービスは、提供する機能に応じて次の情報を取得または処理します。'],
       bullets: [
         'AT Protocol の識別情報・認証情報：DID、ハンドル、プロフィール情報、OAuth セッション（アクセストークン等）',
-        '本サービスの設定情報：Last.fm ユーザー名、自動投稿の有効・無効、投稿確率、カスタムテキスト、画像添付設定、フィード表示設定、ミュートした DID など',
+        '本サービスの設定情報：自動投稿の有効・無効、投稿確率、カスタムテキスト、画像添付設定、フィード表示設定、ミュートした DID、scrobbler 連携トークン（ハッシュ値のみ）とその発行・利用日時、過去の履歴のコピーの進捗など',
         '音楽・交流データ：再生履歴、曲名、アーティスト名、アルバム名、プレイリスト、リアクション、関連する Bluesky 投稿など',
-        '公開情報：AT Protocol、Bluesky、利用者の PDS および Last.fm から取得する公開プロフィール、フォロー関係、公開レコード、再生情報など',
+        '公開情報：AT Protocol、Bluesky および利用者の PDS から取得する公開プロフィール、フォロー関係、公開レコード（teal.fm 形式の再生記録を含む）など',
+        '再生情報：利用者が設定した scrobbler から送信される曲名、アーティスト名、アルバム名、再生日時、楽曲の識別子など',
         '端末・利用情報：DID を保持する Cookie、言語設定を保持するローカルストレージ、IP アドレス、ユーザーエージェント、アクセス日時、エラーログなど、通信・運用上自動的に送信される情報',
         '検索・リンク解決情報：利用者が入力した検索語、曲名、アーティスト名、アルバム名、楽曲 URL など',
       ],
@@ -125,7 +126,7 @@ const privacyJa: LegalDocument = {
       bullets: [
         '本人確認、サインイン状態の維持および AT Protocol の操作',
         '再生履歴、プレイリスト、リアクション、検索、チャート、おすすめ等の機能の提供',
-        'Last.fm の再生情報の取得、利用者の設定に基づく履歴記録および Bluesky への自動投稿',
+        'scrobbler から送信された再生情報の受け取り、teal.fm 形式の再生記録の検知、利用者の PDS への記録、過去の履歴の teal.fm 形式へのコピーおよび利用者の設定に基づく Bluesky への自動投稿',
         '利用者設定の保存、ミュートや表示制御の反映',
         '不正利用の防止、障害対応、セキュリティ確保およびサービス改善',
         'お問い合わせへの対応および重要な変更の案内',
@@ -147,10 +148,11 @@ const privacyJa: LegalDocument = {
       ],
       bullets: [
         'AT Protocol 対応サービス、Bluesky および利用者の PDS：認証、プロフィール取得、レコード保存、投稿、画像保存',
-        'Last.fm：ユーザー名の確認、再生情報および楽曲情報の取得',
+        'ListenBrainz 互換の scrobbler および teal.fm 対応アプリ：利用者が設定したアプリからの再生情報の受け取り、公開された再生記録の検知',
         'Discogs、Apple iTunes Search API：利用者の検索語に基づく楽曲検索',
         'Songlink/Odesli、Spotify、Apple Music、YouTube Music：楽曲リンクの解決および遷移',
         'MusicBrainz、Cover Art Archive、Deezer、YouTube：楽曲情報およびアートワークの取得',
+        'MusicBrainz、Discogs：アーティスト名に基づくジャンル情報の取得',
         'Cloudflare：本サービスの配信、キャッシュ、セキュリティおよび通信ログの処理',
       ],
     },
@@ -206,21 +208,21 @@ const termsEn: LegalDocument = {
   title: 'Terms of Service',
   description: 'Terms governing your use of NowPlayingAt.',
   updatedLabel: 'Effective and last updated',
-  updatedAt: 'September 12, 2026',
+  updatedAt: 'December 6, 2026',
   introduction:
     'These Terms of Service (“Terms”) govern your use of NowPlayingAt (the “Service”), provided by suibari (the “Operator”). By using the Service, you agree to these Terms.',
   sections: [
     {
       title: '1. About the Service',
       paragraphs: [
-        'The Service is a free music-sharing service that lets users record and share listening history, playlists, reactions and related data on AT Protocol, with integrations such as Bluesky and Last.fm.',
+        'The Service is a free music-sharing service that lets users record and share listening history, playlists, reactions and related data on AT Protocol, with integrations such as Bluesky, teal.fm apps and ListenBrainz-compatible scrobblers.',
         'The Service is a non-commercial, open-source project operated by an individual. The Operator does not guarantee that any feature, support or the Service itself will remain available.',
       ],
     },
     {
       title: '2. Accounts and third-party services',
       paragraphs: [
-        'Some features require an AT Protocol account and PDS. Auto-posting requires a Last.fm account.',
+        'Some features require an AT Protocol account and PDS. Automatic recording of plays requires a ListenBrainz-compatible scrobbler or an app that writes to teal.fm.',
         'You must also comply with the terms and privacy policies of connected services. You are responsible for managing your accounts, credentials and integration settings.',
       ],
     },
@@ -287,7 +289,7 @@ const privacyEn: LegalDocument = {
   title: 'Privacy Policy',
   description: 'How NowPlayingAt handles information relating to its users.',
   updatedLabel: 'Effective and last updated',
-  updatedAt: 'September 12, 2026',
+  updatedAt: 'December 6, 2026',
   introduction:
     'This Privacy Policy explains how suibari (the “Operator”) handles information relating to users of NowPlayingAt (the “Service”).',
   sections: [
@@ -296,9 +298,10 @@ const privacyEn: LegalDocument = {
       paragraphs: ['Depending on the features you use, the Service collects or processes:'],
       bullets: [
         'AT Protocol identifiers and authentication data: DID, handle, profile information and OAuth session data, including access tokens;',
-        'Service settings: Last.fm username, auto-post status, posting probability, custom text, image attachment and feed visibility settings, and muted DIDs;',
+        'Service settings: auto-post status, posting probability, custom text, image attachment and feed visibility settings, muted DIDs, your scrobbler token (stored only as a hash) with its issue and last-use times, and the progress of copying your past history;',
         'music and social data: listening history, track, artist and album names, playlists, reactions and related Bluesky posts;',
-        'public data obtained from AT Protocol, Bluesky, PDSs and Last.fm, such as public profiles, follows, public records and listening information;',
+        'public data obtained from AT Protocol, Bluesky and PDSs, such as public profiles, follows and public records, including plays recorded in the teal.fm format;',
+        'listening data sent by the scrobbler you configure, such as track, artist and album names, play time and track identifiers;',
         'device and usage data: the DID cookie, language preference in local storage, IP address, user agent, access time, error logs and similar information transmitted for network and operational purposes; and',
         'search and link-resolution data: search terms, track, artist and album names, and music URLs.',
       ],
@@ -308,7 +311,7 @@ const privacyEn: LegalDocument = {
       bullets: [
         'authentication, maintaining sessions and performing AT Protocol operations;',
         'providing history, playlists, reactions, search, charts and recommendations;',
-        'retrieving Last.fm listening data and recording history or auto-posting to Bluesky according to your settings;',
+        'receiving plays sent by your scrobbler, detecting plays recorded in the teal.fm format, recording them on your PDS, copying your past history into the teal.fm format and auto-posting to Bluesky according to your settings;',
         'saving preferences and applying mute or visibility controls;',
         'preventing misuse, troubleshooting, maintaining security and improving the Service;',
         'responding to inquiries and communicating important changes; and',
@@ -330,10 +333,11 @@ const privacyEn: LegalDocument = {
       ],
       bullets: [
         'AT Protocol services, Bluesky and your PDS: authentication, profile retrieval, record and image storage, and posting;',
-        'Last.fm: username verification and retrieval of listening and track information;',
+        'ListenBrainz-compatible scrobblers and teal.fm apps: receiving plays from the apps you configure and detecting published plays;',
         'Discogs and Apple iTunes Search API: music searches based on your query;',
         'Songlink/Odesli, Spotify, Apple Music and YouTube Music: link resolution and navigation;',
-        'MusicBrainz, Cover Art Archive, Deezer and YouTube: track information and artwork; and',
+        'MusicBrainz, Cover Art Archive, Deezer and YouTube: track information and artwork;',
+        'MusicBrainz and Discogs: genre information based on artist names; and',
         'Cloudflare: delivery, caching, security and processing of network logs.',
       ],
     },

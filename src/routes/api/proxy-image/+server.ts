@@ -5,6 +5,8 @@ const FETCH_TIMEOUT_MS = 5_000;
 const MAX_REDIRECTS = 3;
 const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
 
+// Older history records point at Last.fm's static image CDN. Serving those
+// images is not the (now paid) API, so the hosts stay allowed for display.
 const LAST_FM_HOSTS = new Set(['lastfm.freetls.fastly.net', 'lastfm-img.freetls.fastly.net']);
 const DEEZER_HOSTS = new Set(['cdn-images.dzcdn.net', 'e-cdns-images.dzcdn.net']);
 const DISCOGS_HOSTS = new Set(['i.discogs.com', 'img.discogs.com']);

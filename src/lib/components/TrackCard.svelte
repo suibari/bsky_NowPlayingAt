@@ -28,11 +28,11 @@
   }
 
   // Layout variant:
-  //  - "square": Last.fm-style square jacket card (search / chart / feeds)
+  //  - "square": square jacket card (search / chart / feeds)
   //  - "bar": classic horizontal bar (playlist track list / profile history)
   export let variant: "square" | "bar" = "square";
 
-  // Some tracks (e.g. Last.fm auto-posts surfaced in What's hot) have no trackUri.
+  // Some tracks (e.g. scrobbled plays surfaced in What's hot) have no trackUri.
   // Fall back to a stable song key so reactions still have a valid, aggregatable
   // subject instead of sending an empty subjectUri (which the API rejects with 400).
   // When set (history cards), use the history record's AT-URI so reactions on
@@ -81,7 +81,7 @@
   role="listitem"
 >
   {#if variant === "square"}
-    <!-- SQUARE VARIANT: Last.fm-style jacket card -->
+    <!-- SQUARE VARIANT: jacket card -->
     <div
       class="relative aspect-square w-full rounded-xl overflow-hidden cursor-pointer bg-gray-800 ring-1 ring-gray-800 transition duration-300 hover:ring-green-500/50"
       class:ring-2={expanded}
