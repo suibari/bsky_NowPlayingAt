@@ -159,6 +159,28 @@ describe('dedupePlays (spec scenarios)', () => {
     expect(isOwnClientAgent(out[0].clientAgent)).toBe(true);
   });
 
+  test('sitewide stats retain a legacy play represented by another teal client', () => {
+    const other = fromTealPlay(teal(T0, { submissionClientAgent: 'piper/1.0' }));
+    const old = fromLegacyHistory(legacy(T0));
+    const merged = dedupePlays([other, old]);
+    expect(merged.map((play) => play.uri)).toEqual([other.uri]);
+    expect(merged.filter(isNowPlayingAtPlay)).toHaveLength(1);
+    expect(dedupePlays([other]).filter(isNowPlayingAtPlay)).toHaveLength(0);
+  });
+
+  test('sitewide stats retain an app play represented by another client with a share', () => {
+    const own = fromTealPlay(teal(T0, { submissionClientAgent: buildClientAgent() }));
+    const shared = {
+      ...fromTealPlay(teal(T0 + 30_000, { submissionClientAgent: 'piper/1.0' })),
+      shareUri: 'at://did:plc:test/example.share/record',
+    };
+    for (const plays of [[own, shared], [shared, own]]) {
+      const merged = dedupePlays(plays);
+      expect(merged.map((play) => play.uri)).toEqual([shared.uri]);
+      expect(merged.filter(isNowPlayingAtPlay)).toHaveLength(1);
+    }
+  });
+
   test('same client, identical playedTime (resend) → one play', () => {
     const a = fromTealPlay(teal(T0, { submissionClientAgent: 'pano/1' }, NSID_TEAL_PLAY, 1));
     const b = fromTealPlay(teal(T0, { submissionClientAgent: 'pano/1' }, NSID_TEAL_PLAY, 9));
