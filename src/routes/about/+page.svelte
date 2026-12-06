@@ -6,12 +6,14 @@
   import {
     ArrowRight,
     ChevronDown,
+    Database,
     Github,
     Headphones,
     ListMusic,
     Loader2,
     Radio,
     Repeat2,
+    Send,
     ServerCog,
     Smile,
     Sparkles,
@@ -177,6 +179,12 @@
     { icon: Smile, key: "3" },
   ];
 
+  const howSteps = [
+    { icon: Headphones, key: "1" },
+    { icon: Database, key: "2" },
+    { icon: Send, key: "3" },
+  ];
+
   const whyCards = [
     { icon: ServerCog, key: "1" },
     { icon: Repeat2, key: "2" },
@@ -332,6 +340,37 @@
           </div>
         {/each}
       </div>
+    </div>
+  </section>
+
+  <!-- ============ HOW ============ -->
+  <section id="how" class="px-5 py-24 sm:py-32 scroll-mt-16">
+    <div class="max-w-5xl mx-auto">
+      <p
+        use:reveal
+        class="text-green-400 text-xs font-bold tracking-[0.3em] uppercase mb-4 text-center"
+      >
+        {$t("about.how.label")}
+      </p>
+      <h2
+        use:reveal={{ delay: 80 }}
+        class="text-3xl sm:text-5xl font-black text-white text-center leading-tight"
+      >
+        {$t("about.how.title")}
+      </h2>
+
+      <ol class="mt-14 grid gap-5 sm:grid-cols-3">
+        {#each howSteps as step, i}
+          <li use:reveal={{ delay: 120 * i }} class="glass-card p-6 sm:p-7">
+            <div class="flex items-center gap-3 mb-4">
+              <span class="text-sm font-black text-green-400 tabular-nums">{i + 1}</span>
+              <svelte:component this={step.icon} size={22} class="text-green-400" />
+              <h3 class="text-lg font-bold text-white">{$t(`about.how.${step.key}.title`)}</h3>
+            </div>
+            <p class="text-sm text-gray-400 leading-relaxed">{$t(`about.how.${step.key}.desc`)}</p>
+          </li>
+        {/each}
+      </ol>
     </div>
   </section>
 
