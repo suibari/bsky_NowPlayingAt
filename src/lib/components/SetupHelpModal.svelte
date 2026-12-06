@@ -2,11 +2,17 @@
     import { X, HelpCircle } from "lucide-svelte";
     import { createEventDispatcher } from "svelte";
     import { t } from "$lib/i18n";
+    import CopyField from "./CopyField.svelte";
 
     export let show = false;
 
     const dispatch = createEventDispatcher();
     const siteUrl = typeof location !== "undefined" ? location.origin : "https://nowplayingat.suibari.com";
+    const submitUrl = `${siteUrl}/1/submit-listens`;
+
+    type Tab = "webscrobbler" | "other" | "teal";
+    const tabs: Tab[] = ["webscrobbler", "other", "teal"];
+    let tab: Tab = "webscrobbler";
 
     function close() {
         dispatch("close");
@@ -33,36 +39,57 @@
                 <X size={24} />
             </button>
 
-            <h2 class="text-xl font-semibold text-white mb-4 flex items-center gap-2 flex-shrink-0">
+            <h2 class="text-xl font-semibold text-white mb-2 flex items-center gap-2 flex-shrink-0">
                 <HelpCircle size={20} strokeWidth={1.5} class="text-gray-400" />
                 {$t('setup.modal.title')}
             </h2>
+            <p class="text-sm text-gray-400 mb-4 flex-shrink-0">{$t('setup.modal.intro')}</p>
 
-            <div class="space-y-6 text-sm text-gray-300 leading-relaxed overflow-y-auto pr-2 custom-scrollbar">
-                <p class="text-gray-400">{$t('setup.modal.intro')}</p>
+            <div class="flex gap-1 p-1 rounded-lg bg-gray-950/60 border border-gray-800 mb-4 flex-shrink-0" role="tablist">
+                {#each tabs as k}
+                    <button
+                        role="tab"
+                        aria-selected={tab === k}
+                        on:click={() => (tab = k)}
+                        class="flex-1 px-2 py-1.5 rounded-md text-xs font-semibold transition-colors {tab === k ? 'bg-gray-800 text-white' : 'text-gray-400 hover:text-white'}"
+                    >{$t(`setup.modal.tab.${k}`)}</button>
+                {/each}
+            </div>
 
-                <section>
-                    <h3 class="font-semibold text-white mb-1">{$t('setup.modal.a.title')}</h3>
-                    <p>{$t('setup.modal.a.desc')}</p>
-                    <ol class="list-decimal pl-5 mt-3 space-y-1.5 text-gray-300">
-                        <li>{$t('setup.modal.a.step1')}</li>
+            <div class="text-sm text-gray-300 leading-relaxed overflow-y-auto pr-2 custom-scrollbar" role="tabpanel">
+                {#if tab === "webscrobbler"}
+                    <p class="text-gray-400 mb-3">{$t('setup.modal.ws.desc')}</p>
+                    <ol class="list-decimal pl-5 space-y-3">
                         <li>
-                            {$t('setup.modal.a.step2')}
-                            <code class="block mt-1 text-xs text-gray-400 break-all">{siteUrl}/1/submit-listens</code>
-                            <code class="block text-xs text-gray-400 break-all">{siteUrl}</code>
+                            {$t('setup.modal.ws.step1')}
+                            <a href="https://web-scrobbler.com/" target="_blank" rel="noopener noreferrer" class="text-green-400 hover:underline">{$t('setup.modal.ws.step1.link')}</a>
                         </li>
-                        <li>{$t('setup.modal.a.step3')}</li>
+                        <li>{$t('setup.modal.ws.step2')}</li>
+                        <li>
+                            {$t('setup.modal.ws.step3')}
+                            <CopyField value={submitUrl} />
+                        </li>
+                        <li>{$t('setup.modal.ws.step4')}</li>
+                        <li>{$t('setup.modal.ws.step5')}</li>
                     </ol>
-                </section>
+                {:else if tab === "other"}
+                    <p class="text-gray-400 mb-3">{$t('setup.modal.other.desc')}</p>
+                    <ol class="list-decimal pl-5 space-y-3">
+                        <li>{$t('setup.modal.other.step1')}</li>
+                        <li>
+                            {$t('setup.modal.other.step2')}
+                            <CopyField value={siteUrl} />
+                            <span class="block text-xs text-gray-500 mt-1.5">{$t('setup.modal.other.step2.full')}</span>
+                            <CopyField value={submitUrl} />
+                        </li>
+                        <li>{$t('setup.modal.other.step3')}</li>
+                    </ol>
+                {:else}
+                    <p>{$t('setup.modal.teal.desc')}</p>
+                    <p class="text-gray-400 mt-3">{$t('setup.modal.teal.note')}</p>
+                {/if}
 
-                <hr class="border-gray-800" />
-
-                <section>
-                    <h3 class="font-semibold text-white mb-1">{$t('setup.modal.b.title')}</h3>
-                    <p>{$t('setup.modal.b.desc')}</p>
-                </section>
-
-                <p class="text-xs text-gray-500">{$t('setup.modal.note')}</p>
+                <p class="text-xs text-gray-500 mt-5">{$t('setup.modal.note')}</p>
             </div>
 
             <button
