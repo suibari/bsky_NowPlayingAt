@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { looseKey, pickArtwork, scoreCandidate, type ArtworkCandidate } from './artworkMatch';
+import { bareTitle, leadArtist, looseKey, pickArtwork, scoreCandidate, type ArtworkCandidate } from './artworkMatch';
 
 const c = (artist: string, title: string, album = '', imageUrl = `img:${artist}/${title}/${album}`): ArtworkCandidate => ({
   artist,
@@ -13,6 +13,28 @@ describe('looseKey', () => {
     expect(looseKey('イシュカン･コミュニケーション')).toBe(looseKey('イシュカン・コミュニケーション'));
     expect(looseKey('めいど・うぃず・どらごんず♥')).toBe('めいどうぃずどらごんず');
     expect(looseKey('ＳＨＩＮＹ Days')).toBe('shinydays');
+  });
+});
+
+describe('bareTitle', () => {
+  test('drops version suffixes and bracketed notes', () => {
+    expect(bareTitle('Paranoid - 2009 Remaster')).toBe('Paranoid');
+    expect(bareTitle('There Will Never Be Another You (alternate take)')).toBe('There Will Never Be Another You');
+    expect(bareTitle('スイミング・ラジオ [demo]')).toBe('スイミング・ラジオ');
+    expect(bareTitle("Little Melonae - From The Album 'Round About Midnight")).toBe('Little Melonae');
+  });
+
+  test('keeps hyphens inside words', () => {
+    expect(bareTitle('X-Day')).toBe('X-Day');
+  });
+});
+
+describe('leadArtist', () => {
+  test('first credited artist', () => {
+    expect(leadArtist('Robert Glasper Experiment feat. Bilal')).toBe('Robert Glasper Experiment');
+    expect(leadArtist('Uchu Nekoko, 宇宙ネコ子')).toBe('Uchu Nekoko');
+    expect(leadArtist('U-F SEQUENCER vs FALCHiON')).toBe('U-F SEQUENCER');
+    expect(leadArtist('ヒャダイン')).toBe('ヒャダイン');
   });
 });
 
@@ -38,6 +60,20 @@ describe('scoreCandidate', () => {
       title: 'とまどい→レシピ',
     })!;
     expect(orig).toBeGreaterThan(offVocal);
+  });
+
+  test('a suffix on the scrobbled title still finds the original', () => {
+    expect(scoreCandidate(c('The Cure', 'Pictures of You'), { artist: 'The Cure', title: 'Pictures Of You - Remastered' })).toBe(8);
+    expect(
+      scoreCandidate(c('Black Sabbath', 'Paranoid'), { artist: 'Black Sabbath', title: 'Paranoid - 2009 Remaster' }),
+    ).toBe(8);
+  });
+
+  test('a remix found through the bare title stays below the original', () => {
+    const q2 = { artist: 'Deftones', title: 'Pink Maggit' };
+    expect(scoreCandidate(c('Deftones', 'Pink Maggit'), q2)!).toBeGreaterThan(
+      scoreCandidate(c('Deftones', 'Pink Maggit (Squarepusher Remix)'), q2)!,
+    );
   });
 
   test('asking for a version does not penalize it', () => {

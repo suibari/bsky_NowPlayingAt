@@ -8,6 +8,9 @@ import { ARTWORK_RESOLVER_VERSION } from '$shared/plays';
 // day, and an evicted entry here only costs one more lookup.
 const FOUND_TTL = 30 * 24 * 60 * 60;
 const MISSING_TTL = 24 * 60 * 60;
+// When no catalog answered (rate limits, outages), the miss says nothing about
+// the song; keep it briefly so a burst of the same play does not retry each time.
+const UNREACHABLE_TTL = 10 * 60;
 
 function cacheKey(url: URL, artist: string, title: string, album: string): Request {
   const k = new URL('/api/artwork', url.origin);
@@ -34,10 +37,12 @@ export const GET: RequestHandler = async ({ url, platform }) => {
   }
 
   let target: string | undefined;
+  let unreachable = false;
   try {
-    ({ artworkUrl: target } = await resolveArtworkUrl(artist, title, album || undefined));
+    ({ artworkUrl: target, unreachable = false } = await resolveArtworkUrl(artist, title, album || undefined));
   } catch (e) {
     console.warn('[artwork] resolve failed:', e);
+    unreachable = true;
   }
 
   const res = target
@@ -47,7 +52,7 @@ export const GET: RequestHandler = async ({ url, platform }) => {
       })
     : new Response('not found', {
         status: 404,
-        headers: { 'Cache-Control': `public, max-age=${MISSING_TTL}` },
+        headers: { 'Cache-Control': `public, max-age=${unreachable ? UNREACHABLE_TTL : MISSING_TTL}` },
       });
 
   if (cache) {

@@ -27,6 +27,30 @@ export function looseKey(s: string | undefined): string {
 const OTHER_VERSION =
   /cover|カバー|instrumental|インスト|off ?vocal|オフボーカル|karaoke|カラオケ|tv ?size|tvサイズ|music ?box|orgel|オルゴール|mobile melody|着メロ|remix|piano|ピアノ|acoustic|\blive\b|ライブ/i;
 
+/**
+ * The title without version decorations: "Paranoid - 2009 Remaster",
+ * "Autumn Leaves (alternate take)" and "スイミング・ラジオ [demo]" all lose
+ * their suffix. Scrobblers and stores add these inconsistently.
+ */
+export function bareTitle(s: string | undefined): string {
+  return (s ?? '')
+    .normalize('NFKC')
+    .replace(/\s+[-–—]\s+.*$/u, '')
+    .replace(/[(\[【][^)\]】]*[)\]】]/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/** The first credited artist: "A feat. B", "A, B", "A & B" and "A vs B" give "A". */
+export function leadArtist(s: string): string {
+  const lead = s.split(/\s*(?:,|、|&|＆|×|\bfeat\.?|\bft\.|\bfeaturing\b|\bvs\.?)\s*/i)[0]?.trim();
+  return lead || s;
+}
+
+function baseTitleKey(s: string | undefined): string {
+  return looseKey(bareTitle(s));
+}
+
 function artistMatches(candidate: string, wanted: string): boolean {
   const c = looseKey(candidate);
   const w = looseKey(wanted);
@@ -47,6 +71,7 @@ export function scoreCandidate(c: ArtworkCandidate, q: ArtworkQuery): number | n
 
   let score: number;
   if (title === wanted) score = 10;
+  else if (baseTitleKey(c.title) && baseTitleKey(c.title) === baseTitleKey(q.title)) score = 8;
   else if (title.startsWith(wanted)) score = 5; // "Title (TV Size)", "Title - Remastered"
   else return null;
 

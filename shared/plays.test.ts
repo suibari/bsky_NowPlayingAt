@@ -271,8 +271,8 @@ describe('listPlays pagination', () => {
 
 describe('artworkUrlFor', () => {
   test('encodes artist, title and album', () => {
-    expect(artworkUrlFor({ artist: 'A&B', track: '夜', album: 'X' })).toBe('/api/artwork?artist=A%26B&title=%E5%A4%9C&album=X&v=2');
-    expect(artworkUrlFor({ artist: 'A', track: 'T', album: '' })).toBe('/api/artwork?artist=A&title=T&v=2');
+    expect(artworkUrlFor({ artist: 'A&B', track: '夜', album: 'X' })).toBe('/api/artwork?artist=A%26B&title=%E5%A4%9C&album=X&v=3');
+    expect(artworkUrlFor({ artist: 'A', track: 'T', album: '' })).toBe('/api/artwork?artist=A&title=T&v=3');
     expect(artworkUrlFor({ artist: '', track: 'T', album: '' })).toBe('');
   });
 });

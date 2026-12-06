@@ -337,7 +337,7 @@ export function dedupePlays(plays: PlayView[]): PlayView[] {
 }
 
 /** Same-origin URL that lazily resolves artwork for a play without its own. */
-export const ARTWORK_RESOLVER_VERSION = '2';
+export const ARTWORK_RESOLVER_VERSION = '3';
 
 export function artworkUrlFor(p: Pick<PlayView, 'artist' | 'track' | 'album'>): string {
   if (!p.artist || !p.track) return '';
