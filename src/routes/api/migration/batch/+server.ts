@@ -5,6 +5,7 @@ import { Agent } from '@atproto/api';
 import { createSessionOAuthClient, restoreOAuthSession } from '$lib/server/oauth';
 import { getMigration, getOAuthSession, updateMigration } from '$lib/server/db';
 import { retryAfterFrom } from '$lib/server/listenbrainz';
+import { hasServiceAuthorization } from '$lib/server/serviceAuth';
 import { countLegacy, runMigrationBatch, type MigrationPds } from '$shared/migration';
 
 // One batch of a user's legacy history copy, called by the home server's
@@ -38,8 +39,7 @@ function pdsFor(agent: Agent, did: string): MigrationPds {
 const later = (ms: number) => new Date(Date.now() + ms).toISOString();
 
 export const POST: RequestHandler = async (event) => {
-  const auth = event.request.headers.get('Authorization');
-  if (!auth || auth !== `Bearer ${env.NOWPLAYINGAT_SHARED_SECRET}`) throw error(401, 'Unauthorized');
+  if (!hasServiceAuthorization(event.request, env.NOWPLAYINGAT_SHARED_SECRET)) throw error(401, 'Unauthorized');
 
   const body = await event.request.json().catch(() => null);
   const did: string | undefined = body?.did;

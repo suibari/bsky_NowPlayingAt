@@ -4,7 +4,8 @@ import { fileURLToPath } from 'node:url';
 const path = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 
 // Unit tests for pure code shared by the web app and the poller, and for the
-// web app's server code (SvelteKit aliases resolved below).
+// web app's server code (SvelteKit aliases resolved below). src/**/*.test.ts
+// also covers the framework-free helpers under src/lib/server.
 export default defineConfig({
   resolve: {
     alias: {
