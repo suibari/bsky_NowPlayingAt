@@ -31,6 +31,7 @@ export const POST: RequestHandler = async (event) => {
     const session = await restoreOAuthSession(oauthClient, did, event);
     const agent = new Agent(session);
     const play = await readDetectedPlay(agent.com.atproto.repo, did, rkey, { uri, cid });
+    if (play === 'record_missing') return json({ ok: true, decision: 'record_missing', posted: false });
     if (!play) return json({ ok: true, decision: 'record_mismatch', posted: false });
     if (!(await claimDetectedUri(did, play.uri))) return json({ ok: true, duplicate: true });
     const result = await maybeAutoPost({

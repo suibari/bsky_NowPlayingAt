@@ -1,7 +1,8 @@
-import type { Agent } from '@atproto/api';
+import { ComAtprotoRepoGetRecord, type Agent } from '@atproto/api';
 import { isOwnClientAgent } from './plays';
 import { NSID_TEAL_PLAY, type StrongRef, type TealPlayRecord } from './teal';
 
+const GET_RECORD_TIMEOUT_MS = 10_000;
 const RECORD_KEY = /^(?!\.{1,2}$)[a-zA-Z0-9._~:-]{1,512}$/;
 
 export function detectedPlayKey(did: string, uri: string): string | null {
@@ -15,8 +16,18 @@ export async function readDetectedPlay(
   did: string,
   rkey: string,
   ref: StrongRef,
-): Promise<(StrongRef & { value: TealPlayRecord }) | null> {
-  const { data } = await repo.getRecord({ repo: did, collection: NSID_TEAL_PLAY, rkey });
+): Promise<(StrongRef & { value: TealPlayRecord }) | 'record_missing' | null> {
+  let data: ComAtprotoRepoGetRecord.OutputSchema;
+  try {
+    ({ data } = await repo.getRecord(
+      { repo: did, collection: NSID_TEAL_PLAY, rkey },
+      { signal: AbortSignal.timeout(GET_RECORD_TIMEOUT_MS) },
+    ));
+  } catch (e) {
+    // The play was deleted (or never existed) by the time we looked it up.
+    if (e instanceof ComAtprotoRepoGetRecord.RecordNotFoundError) return 'record_missing';
+    throw e;
+  }
   if (data.uri !== ref.uri || data.cid !== ref.cid) return null;
   const value = data.value as unknown as TealPlayRecord;
   if (
