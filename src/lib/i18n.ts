@@ -102,6 +102,9 @@ const translations: Record<Locale, Record<string, string>> = {
     'reauth.error': '再サインインを始められませんでした。時間をおいてもう一度お試しください。',
     'reauth.note': 'Bluesky の認可画面で、なうぷれあっとへの権限を許可してください。',
     'reauth.signout': 'サインアウトする',
+    // --- Sign-in callback errors (/?auth_error=…) ---
+    'auth.error.restart': 'サインインを完了できませんでした。サインインを始めたのと同じブラウザで、もう一度最初からサインインしてください（開始から30分を過ぎた場合もやり直しが必要です）。',
+    'auth.error.close': '閉じる',
 
     // --- Alerts / confirms ---
     'confirm.post': '"{{title}}" をBlueskyに投稿しますか？',
@@ -464,6 +467,9 @@ const translations: Record<Locale, Record<string, string>> = {
     'reauth.error': 'Could not start signing in. Please try again in a moment.',
     'reauth.note': 'Allow the permissions for NowPlayingAt on the Bluesky authorization screen.',
     'reauth.signout': 'Sign out',
+    // --- Sign-in callback errors (/?auth_error=…) ---
+    'auth.error.restart': 'Sign-in could not be completed. Please start signing in again in the same browser you started from (sign-in also has to be restarted after 30 minutes).',
+    'auth.error.close': 'Close',
 
     // --- Alerts / confirms ---
     'confirm.post': 'Post "{{title}}" to Bluesky?',

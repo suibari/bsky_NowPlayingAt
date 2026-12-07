@@ -1,6 +1,6 @@
 import { json, error } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { getDid } from '$lib/server/session';
+import { getSessionDid } from '$lib/server/session';
 import { publicAgent } from '$lib/atproto';
 import { getOAuthSession } from '$lib/server/db';
 import { missingScopes } from '$shared/oauthScope';
@@ -23,7 +23,7 @@ async function needsReauth(did: string): Promise<boolean> {
 }
 
 export const GET: RequestHandler = async (event) => {
-  const did = getDid(event);
+  const did = await getSessionDid(event);
   if (!did) throw error(401, 'Unauthorized');
 
   try {

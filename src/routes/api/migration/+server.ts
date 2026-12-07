@@ -1,6 +1,6 @@
 import { json, error } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { getDid } from '$lib/server/session';
+import { getSessionDid } from '$lib/server/session';
 import { getMigration, reserveMigration, updateMigration, type MigrationRow } from '$lib/server/db';
 
 // The signed-in user's legacy history copy: GET progress, POST
@@ -18,13 +18,13 @@ function view(row: MigrationRow | null) {
 }
 
 export const GET: RequestHandler = async (event) => {
-  const did = getDid(event);
+  const did = await getSessionDid(event);
   if (!did) throw error(401, 'Unauthorized');
   return json(view(await getMigration(did)));
 };
 
 export const POST: RequestHandler = async (event) => {
-  const did = getDid(event);
+  const did = await getSessionDid(event);
   if (!did) throw error(401, 'Unauthorized');
   const body = await event.request.json().catch(() => null);
   const action = body?.action;

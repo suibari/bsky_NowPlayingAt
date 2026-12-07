@@ -3,8 +3,11 @@
 declare global {
 	namespace App {
 		interface Locals {
-			/** Signed-in DID, set by hooks.server.ts from the signed session cookie. */
-			did: string | null;
+			/**
+			 * The signed-in DID for this request, looked up once. Read it only
+			 * through getSessionDid() in $lib/server/session.
+			 */
+			sessionDid?: Promise<string | null>;
 		}
 		interface Platform {
 			env: {

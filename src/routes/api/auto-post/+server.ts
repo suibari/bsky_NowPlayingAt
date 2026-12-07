@@ -28,7 +28,7 @@ export const POST: RequestHandler = async (event) => {
 
   try {
     const oauthClient = await createSessionOAuthClient(event.url.origin, did);
-    const session = await restoreOAuthSession(oauthClient, did, event);
+    const session = await restoreOAuthSession(oauthClient, did);
     const agent = new Agent(session);
     const play = await readDetectedPlay(agent.com.atproto.repo, did, rkey, { uri, cid });
     if (play === 'record_missing') return json({ ok: true, decision: 'record_missing', posted: false });
