@@ -1,5 +1,10 @@
 // Signed session token: `v1.<did>.<exp>.<sig>`.
 //
+// v1 is no longer issued: the npat_session cookie now holds a v2 random token
+// checked against browser_sessions (see session.ts). hooks.server.ts still
+// verifies v1 cookies to move them to v2 without signing anyone out; this file
+// can go once the last v1 cookie has expired (30 days after the v2 deploy).
+//
 // The token carries the DID in clear (it is not a secret; it identifies the
 // account) together with an expiry, authenticated by HMAC-SHA256 under
 // SESSION_SECRET. Without the secret a token for another DID cannot be made,
@@ -51,6 +56,15 @@ export async function verifySession(
   secret: string,
   nowSec: number,
 ): Promise<string | null> {
+  return (await verifySessionClaims(token, secret, nowSec))?.did ?? null;
+}
+
+/** The DID and expiry (unix seconds) of a valid, unexpired token. */
+export async function verifySessionClaims(
+  token: string | undefined | null,
+  secret: string,
+  nowSec: number,
+): Promise<{ did: string; exp: number } | null> {
   if (!token || !secret) return null;
   // A did:web may contain '.', so take the version, expiry and signature from
   // the ends and treat everything in between as the DID.
@@ -71,5 +85,5 @@ export async function verifySession(
     sig,
     enc.encode(`${version}.${did}.${expStr}`),
   );
-  return ok ? did : null;
+  return ok ? { did, exp: Number(expStr) } : null;
 }

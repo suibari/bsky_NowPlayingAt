@@ -1,7 +1,7 @@
 import { json, error } from '@sveltejs/kit';
 import type { RequestEvent, RequestHandler } from './$types';
 import { Agent } from '@atproto/api';
-import { getDid } from '$lib/server/session';
+import { getSessionDid } from '$lib/server/session';
 import { createSessionOAuthClient, restoreOAuthSession } from '$lib/server/oauth';
 import { processImage } from '$lib/server/image';
 
@@ -44,7 +44,7 @@ function isScopeError(e: any): boolean {
 // PUT: update the editable NowPlayingAt profile fields. Other fields already
 // on the record are preserved.
 export const PUT: RequestHandler = async (event) => {
-  const did = getDid(event);
+  const did = await getSessionDid(event);
   if (!did) throw error(401, 'Unauthorized');
 
   const form = await event.request.formData();

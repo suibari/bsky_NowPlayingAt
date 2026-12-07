@@ -66,7 +66,7 @@ export async function agentFor(event: RequestEvent, did: string): Promise<Agent 
   try {
     if (!(await getOAuthSession(did))) return lbError(401, REAUTH_MESSAGE);
     const client = await createSessionOAuthClient(event.url.origin, did);
-    return new Agent(await restoreOAuthSession(client, did, event));
+    return new Agent(await restoreOAuthSession(client, did));
   } catch (e) {
     // 401: dead session. 403: granted before the teal scopes were added.
     if (isHttpError(e) && (e.status === 401 || e.status === 403)) return lbError(401, REAUTH_MESSAGE);

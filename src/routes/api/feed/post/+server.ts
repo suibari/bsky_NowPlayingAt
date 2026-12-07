@@ -1,19 +1,19 @@
 import { json, error } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { Agent, RichText } from '@atproto/api';
-import { getDid } from '$lib/server/session';
-import { createSessionOAuthClient } from '$lib/server/oauth';
+import { getSessionDid } from '$lib/server/session';
+import { createSessionOAuthClient, restoreOAuthSession } from '$lib/server/oauth';
 import { playUrl } from '$lib/playLink';
 import { processImage } from '$lib/server/image';
 
 export const POST: RequestHandler = async (event) => {
-  const did = getDid(event);
+  const did = await getSessionDid(event);
   if (!did) throw error(401, 'Unauthorized');
 
   const { track, text } = await event.request.json();
 
   const oauthClient = await createSessionOAuthClient(event.url.origin, did);
-  const session = await oauthClient.restore(did);
+  const session = await restoreOAuthSession(oauthClient, did, event);
   const agent = new Agent(session);
 
   const targetUrl = playUrl(

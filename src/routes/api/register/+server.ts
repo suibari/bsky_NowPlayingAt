@@ -1,6 +1,6 @@
 import { json, error } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { getDid } from '$lib/server/session';
+import { getSessionDid } from '$lib/server/session';
 import { upsertSession, getSession, upsertHideFromFeed, getScrobbleToken } from '$lib/server/db';
 import { publicAgent, getPdsEndpoint } from '$lib/atproto';
 import { isOwnClientAgent } from '$shared/plays';
@@ -40,7 +40,7 @@ async function hasRecentOtherClientPlay(did: string, now = Date.now()): Promise<
 
 // GET: current auto-post settings, plus whether the "set up recording" banner applies.
 export const GET: RequestHandler = async (event) => {
-  const did = getDid(event);
+  const did = await getSessionDid(event);
   if (!did) throw error(401, 'Unauthorized');
 
   const [session, token, otherClient] = await Promise.all([
@@ -70,7 +70,7 @@ async function handleOf(did: string): Promise<string> {
 
 // POST: save the auto-post settings
 export const POST: RequestHandler = async (event) => {
-  const did = getDid(event);
+  const did = await getSessionDid(event);
   if (!did) throw error(401, 'Unauthorized');
 
   const { enabled, custom_text, attach_image, post_probability, hide_from_feed } = await event.request.json();
@@ -96,7 +96,7 @@ export const POST: RequestHandler = async (event) => {
 
 // PATCH: save hide_from_feed only
 export const PATCH: RequestHandler = async (event) => {
-  const did = getDid(event);
+  const did = await getSessionDid(event);
   if (!did) throw error(401, 'Unauthorized');
 
   const { hide_from_feed } = await event.request.json();

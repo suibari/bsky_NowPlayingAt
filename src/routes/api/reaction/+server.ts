@@ -1,7 +1,7 @@
 import { json, error } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { Agent } from '@atproto/api';
-import { getDid } from '$lib/server/session';
+import { getSessionDid } from '$lib/server/session';
 import { createSessionOAuthClient, restoreOAuthSession } from '$lib/server/oauth';
 import { getPdsEndpoint } from '$lib/atproto';
 
@@ -9,7 +9,7 @@ const NSID_REACTION = 'com.suibari.nowplayingat.reaction';
 
 // GET: check if user has reacted to a specific subject
 export const GET: RequestHandler = async (event) => {
-  const did = getDid(event);
+  const did = await getSessionDid(event);
   if (!did) return json(null);
 
   const subjectUri = event.url.searchParams.get('subjectUri');
@@ -31,7 +31,7 @@ export const GET: RequestHandler = async (event) => {
 };
 
 export const POST: RequestHandler = async (event) => {
-  const did = getDid(event);
+  const did = await getSessionDid(event);
   if (!did) throw error(401, 'Unauthorized');
 
   const opts = await event.request.json();
@@ -74,7 +74,7 @@ export const POST: RequestHandler = async (event) => {
 };
 
 export const DELETE: RequestHandler = async (event) => {
-  const did = getDid(event);
+  const did = await getSessionDid(event);
   if (!did) throw error(401, 'Unauthorized');
 
   const { rkey } = await event.request.json();

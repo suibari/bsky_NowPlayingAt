@@ -59,7 +59,7 @@ export const POST: RequestHandler = async (event) => {
   let agent: Agent;
   try {
     const client = await createSessionOAuthClient(event.url.origin, did);
-    agent = new Agent(await restoreOAuthSession(client, did, event));
+    agent = new Agent(await restoreOAuthSession(client, did));
   } catch (e) {
     // 401 dead session / 403 scopes missing: cannot recover without the user.
     if (isHttpError(e) && (e.status === 401 || e.status === 403)) {
