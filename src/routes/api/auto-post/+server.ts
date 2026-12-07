@@ -1,6 +1,7 @@
 import { json, error, isHttpError } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { env } from '$env/dynamic/private';
+import { hasServiceAuthorization } from '$lib/server/serviceAuth';
 import { Agent } from '@atproto/api';
 import { createSessionOAuthClient, restoreOAuthSession } from '$lib/server/oauth';
 import { claimDetectedUri } from '$lib/server/db';
@@ -11,8 +12,7 @@ import { detectedPlayKey, readDetectedPlay } from '$shared/detectedPlay';
 // client already wrote. Only the reference is used as a hint; the authenticated
 // PDS supplies the current record before it is claimed for auto-posting.
 export const POST: RequestHandler = async (event) => {
-  const auth = event.request.headers.get('Authorization');
-  if (!auth || auth !== `Bearer ${env.NOWPLAYINGAT_SHARED_SECRET}`) {
+  if (!hasServiceAuthorization(event.request, env.NOWPLAYINGAT_SHARED_SECRET)) {
     throw error(401, 'Unauthorized');
   }
 
