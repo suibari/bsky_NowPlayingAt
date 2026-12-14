@@ -74,52 +74,12 @@ describe('buildMigratedPlay', () => {
 
 // --- runMigrationBatch against an in-memory PDS ------------------------------
 
-import { countLegacy, runMigrationBatch, type MigrationPds } from './migration';
-
-function fakePds(legacyCount: number) {
-  const repo = new Map<string, Map<string, unknown>>([
-    [NSID_LEGACY_HISTORY, new Map()],
-    [NSID_TEAL_PLAY, new Map()],
-  ]);
-  const base = Date.parse('2024-06-01T00:00:00Z');
-  for (let i = 0; i < legacyCount; i++) {
-    const ms = base + i * 60_000;
-    repo.get(NSID_LEGACY_HISTORY)!.set(tidFromMs(ms, i % 1024), {
-      track: `t${i}`,
-      artist: 'a',
-      postedAt: new Date(ms).toISOString(),
-    });
-  }
-  let failNext = false;
-  const pds: MigrationPds & { failNext(): void } = {
-    failNext: () => (failNext = true),
-    async list(collection, { cursor, limit, reverse }) {
-      const keys = [...repo.get(collection)!.keys()].sort();
-      if (!reverse) keys.reverse();
-      const after = keys.filter((k) => (cursor == null ? true : reverse ? k > cursor : k < cursor));
-      const slice = after.slice(0, limit);
-      return {
-        records: slice.map((k) => ({ uri: `at://${DID}/${collection}/${k}`, cid: 'c', value: repo.get(collection)!.get(k) })),
-        cursor: slice.length ? slice[slice.length - 1] : undefined,
-      };
-    },
-    async createMany(collection, writes) {
-      if (failNext) {
-        failNext = false;
-        throw new Error('boom');
-      }
-      const col = repo.get(collection)!;
-      for (const w of writes) if (col.has(w.rkey)) throw new Error(`duplicate ${w.rkey}`);
-      for (const w of writes) col.set(w.rkey, w.value);
-    },
-  };
-  return { pds, repo };
-}
+import { MIGRATION_BATCH_MAX, runMigrationBatch } from './migration';
+import { fakePds } from './migration.fake';
 
 describe('runMigrationBatch', () => {
   test('250 legacy records: 200, then 50 and done, then nothing', async () => {
     const { pds, repo } = fakePds(250);
-    expect(await countLegacy(pds)).toBe(250);
     const b1 = await runMigrationBatch(pds, null);
     expect(b1).toMatchObject({ created: 200, visited: 200, done: false });
     const b2 = await runMigrationBatch(pds, b1.cursor);
@@ -160,5 +120,35 @@ describe('runMigrationBatch', () => {
     const { pds, repo } = fakePds(0);
     expect(await runMigrationBatch(pds, null)).toMatchObject({ created: 0, visited: 0, done: true });
     expect(repo.get(NSID_TEAL_PLAY)!.size).toBe(0);
+  });
+});
+
+describe('runMigrationBatch subrequests', () => {
+  // Workers cap the subrequests of one request; a batch must not cost more
+  // for a user with thousands of legacy records than for one with a few hundred.
+  async function callsForFirstBatch(legacyCount: number) {
+    const { pds, calls } = fakePds(legacyCount);
+    await runMigrationBatch(pds, null);
+    return calls.list + calls.createMany;
+  }
+
+  test('a 5,622-record history costs the same as a 250-record one', async () => {
+    const small = await callsForFirstBatch(250);
+    const large = await callsForFirstBatch(5622);
+    expect(large).toBe(small);
+    // 2 legacy pages + 1 page of existing plays + 1 applyWrites
+    expect(large).toBeLessThanOrEqual(Math.ceil(MIGRATION_BATCH_MAX / 100) + 2);
+  });
+
+  test('every batch of a 5,622-record history stays within that bound', async () => {
+    const { pds, calls } = fakePds(5622);
+    let cursor: string | null = null;
+    for (let i = 0; i < 40; i++) {
+      const before = calls.list + calls.createMany;
+      const b = await runMigrationBatch(pds, cursor);
+      expect(calls.list + calls.createMany - before).toBeLessThanOrEqual(4);
+      cursor = b.cursor;
+      if (b.done) break;
+    }
   });
 });

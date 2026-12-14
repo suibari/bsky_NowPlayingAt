@@ -6,15 +6,19 @@ import { createSessionOAuthClient, restoreOAuthSession } from '$lib/server/oauth
 import { getMigration, getOAuthSession, updateMigration } from '$lib/server/db';
 import { retryAfterFrom } from '$lib/server/listenbrainz';
 import { hasServiceAuthorization } from '$lib/server/serviceAuth';
-import { countLegacy, runMigrationBatch, type MigrationPds } from '$shared/migration';
+import type { MigrationPds } from '$shared/migration';
+import { NEXT_BATCH_MS, runMigrationStep } from '$lib/server/migrationBatch';
 
 // One batch of a user's legacy history copy, called by the home server's
-// scheduler: { did } → { copied, remaining, done, retryAfter? }.
+// scheduler: { did } → { copied, total, done, retryAfter? }.
 //
 // Pace: after a batch the next one is due in 12 minutes, i.e. at most
 // 5 batches (1000 plays) per user per hour. The scheduler only picks rows
-// whose next_run_at has passed.
-const NEXT_BATCH_MS = 12 * 60_000;
+// whose next_run_at has passed, and moves next_run_at forward itself before
+// calling, so a batch that dies here still waits before the next try.
+//
+// Subrequests: one call stays within a fixed number of DB / PDS requests
+// whatever the size of the history (see $lib/server/migrationBatch).
 
 function pdsFor(agent: Agent, did: string): MigrationPds {
   return {
@@ -68,47 +72,15 @@ export const POST: RequestHandler = async (event) => {
       return json({ ok: false, failed: reason });
     }
     console.error('[migration] session restore failed for', did, e);
-    await updateMigration(did, { next_run_at: later(NEXT_BATCH_MS) }, ['pending', 'running']);
+    // Best effort; the scheduler has already moved next_run_at forward.
+    await updateMigration(did, { next_run_at: later(NEXT_BATCH_MS) }, ['pending', 'running']).catch(() => null);
     return json({ ok: false, error: 'temporarily unavailable' }, { status: 503 });
   }
 
-  const pds = pdsFor(agent, did);
-  try {
-    const total = row.total ?? (await countLegacy(pds));
-    if (row.status === 'pending' || row.total == null) {
-      const started = await updateMigration(did, { status: 'running', total }, ['pending', 'running']);
-      if (!started) return json({ ok: true, skipped: 'declined' });
-    }
-
-    const r = await runMigrationBatch(pds, row.cursor);
-    const copied = Math.min(total, row.copied + r.visited);
-    const saved = await updateMigration(
-      did,
-      {
-        cursor: r.cursor,
-        copied: r.done ? total : copied,
-        status: r.done ? 'done' : 'running',
-        next_run_at: later(NEXT_BATCH_MS),
-        last_error: null,
-      },
-      ['running'],
-    );
-    // Declined while the batch ran: the plays written stay, the state stays declined.
-    if (!saved) return json({ ok: true, copied: r.created, skipped: 'declined' });
-    console.log(`[migration] ${did}: +${r.created} (visited ${r.visited}) ${saved.copied}/${total}${r.done ? ' done' : ''}`);
-    return json({ ok: true, copied: r.created, remaining: Math.max(0, total - saved.copied), done: r.done });
-  } catch (e) {
-    const retryAfter = retryAfterFrom(e);
-    if (retryAfter) {
-      await updateMigration(did, { next_run_at: later(Number(retryAfter) * 1000) }, ['pending', 'running']);
-      return json({ ok: false, retryAfter: Number(retryAfter) });
-    }
-    console.error('[migration] batch failed for', did, e);
-    await updateMigration(
-      did,
-      { next_run_at: later(NEXT_BATCH_MS), last_error: e instanceof Error ? e.message.slice(0, 500) : String(e) },
-      ['pending', 'running'],
-    );
-    return json({ ok: false, error: 'batch failed' }, { status: 502 });
-  }
+  const result = await runMigrationStep(row, {
+    pds: pdsFor(agent, did),
+    update: (patch, from) => updateMigration(did, patch, from),
+    retryAfter: retryAfterFrom,
+  });
+  return json(result.body, { status: result.status });
 };
