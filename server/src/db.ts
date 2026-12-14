@@ -66,13 +66,27 @@ export async function saveJetstreamCursor(timeUs: number): Promise<void> {
 
 // --- legacy history copy scheduling (see migration.ts) ---
 
-/** Users whose copy is due: pending or running, next_run_at passed. Oldest first. */
-export async function getDueMigrations(limit: number): Promise<string[]> {
-  const res = await pool.query<{ did: string }>(
-    `SELECT did FROM nowplayingat.history_migrations
-     WHERE status IN ('pending', 'running') AND next_run_at <= now()
-     ORDER BY next_run_at LIMIT $1`,
-    [limit]
-  );
+/**
+ * Claim the users whose copy is due (pending or running, next_run_at passed),
+ * longest-waiting first, and move their next_run_at `leaseMs` ahead in the
+ * same statement. A batch that fails without recording anything (the Workers
+ * endpoint returned 500, timed out, or could not write the DB) therefore
+ * waits a full interval instead of being retried every tick, and users behind
+ * it in the queue get their turn.
+ */
+export const CLAIM_DUE_MIGRATIONS_SQL = `UPDATE nowplayingat.history_migrations AS m
+     SET next_run_at = now() + ($2 * interval '1 millisecond')
+     FROM (
+       SELECT did FROM nowplayingat.history_migrations
+       WHERE status IN ('pending', 'running') AND next_run_at <= now()
+       ORDER BY next_run_at, did
+       LIMIT $1
+       FOR UPDATE SKIP LOCKED
+     ) AS due
+     WHERE m.did = due.did
+     RETURNING m.did`;
+
+export async function claimDueMigrations(limit: number, leaseMs: number): Promise<string[]> {
+  const res = await pool.query<{ did: string }>(CLAIM_DUE_MIGRATIONS_SQL, [limit, leaseMs]);
   return res.rows.map((r) => r.did);
 }
