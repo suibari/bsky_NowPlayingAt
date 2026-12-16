@@ -1,8 +1,13 @@
-import { json, error } from '@sveltejs/kit';
+import { json, error, isHttpError } from '@sveltejs/kit';
+import type { RequestEvent } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
+import { Agent } from '@atproto/api';
 import { getSessionDid } from '$lib/server/session';
 import { upsertSession, getSession, upsertHideFromFeed, getScrobbleToken } from '$lib/server/db';
 import { publicAgent, getPdsEndpoint } from '$lib/atproto';
+import { configRepo, writeHide } from '$lib/server/configRecord';
+import { createSessionOAuthClient, restoreOAuthSession } from '$lib/server/oauth';
+import { readRecordedHide } from '$shared/hideSetting';
 import { isOwnClientAgent } from '$shared/plays';
 import { NSID_TEAL_PLAY, type TealPlayRecord } from '$shared/teal';
 
@@ -38,13 +43,41 @@ async function hasRecentOtherClientPlay(did: string, now = Date.now()): Promise<
   return false;
 }
 
+/** The hide setting: the user's record first, the database for users not moved yet. */
+async function currentHide(did: string, saved: boolean | undefined): Promise<boolean> {
+  const pds = await getPdsEndpoint(did);
+  if (!pds) throw new Error('PDS not found');
+  return (await readRecordedHide(pds, did)) ?? saved ?? false;
+}
+
+/**
+ * Save the hide setting to the user's record. Returns the error response when
+ * the PDS refused; a dead session or missing scope (401/403) is thrown as is,
+ * so the UI can ask for a new sign-in.
+ */
+async function saveHide(event: RequestEvent, did: string, hide: boolean): Promise<Response | null> {
+  try {
+    const client = await createSessionOAuthClient(event.url.origin, did);
+    const session = await restoreOAuthSession(client, did, event);
+    await writeHide(configRepo(new Agent(session), did), hide);
+    return null;
+  } catch (e) {
+    if (isHttpError(e) && (e.status === 401 || e.status === 403)) throw e;
+    console.error('[register] could not write the config record for', did, e);
+    return json({ error: 'PDS_SAVE_FAILED' }, { status: 502 });
+  }
+}
+
 // GET: current auto-post settings, plus whether the "set up recording" banner applies.
 export const GET: RequestHandler = async (event) => {
   const did = await getSessionDid(event);
   if (!did) throw error(401, 'Unauthorized');
 
-  const [session, token, otherClient] = await Promise.all([
-    getSession(did),
+  const saved = getSession(did);
+  const [session, hide, token, otherClient] = await Promise.all([
+    saved,
+    // null: unknown. The settings page then leaves the switch disabled.
+    saved.then((s) => currentHide(did, s?.hide_from_feed)).catch(() => null),
     getScrobbleToken(did).catch(() => null),
     hasRecentOtherClientPlay(did).catch(() => false),
   ]);
@@ -53,7 +86,7 @@ export const GET: RequestHandler = async (event) => {
     custom_text: session?.custom_text ?? null,
     attach_image: session?.attach_image ?? true,
     post_probability: session?.post_probability ?? 100,
-    hide_from_feed: session?.hide_from_feed ?? false,
+    hide_from_feed: hide,
     has_scrobble_token: !!token,
     other_client_recent: otherClient,
     setup_needed: !token && !otherClient,
@@ -68,7 +101,7 @@ async function handleOf(did: string): Promise<string> {
   }
 }
 
-// POST: save the auto-post settings
+// POST: save the auto-post settings, and the hide setting when it is included.
 export const POST: RequestHandler = async (event) => {
   const did = await getSessionDid(event);
   if (!did) throw error(401, 'Unauthorized');
@@ -78,6 +111,14 @@ export const POST: RequestHandler = async (event) => {
     ? Math.max(0, Math.min(100, Math.round(post_probability)))
     : 100;
 
+  // The record first: nothing is saved when it fails. The copy in the database
+  // is only read while a record has no value (shared/hideSetting).
+  const hide = typeof hide_from_feed === 'boolean' ? hide_from_feed : undefined;
+  if (hide !== undefined) {
+    const failed = await saveHide(event, did, hide);
+    if (failed) return failed;
+  }
+
   try {
     await upsertSession({
       did,
@@ -86,7 +127,7 @@ export const POST: RequestHandler = async (event) => {
       custom_text: custom_text?.trim() || null,
       attach_image: attach_image ?? true,
       post_probability: probability,
-      hide_from_feed: hide_from_feed ?? false,
+      hide_from_feed: hide,
     });
   } catch {
     return json({ error: 'DB_SAVE_FAILED' }, { status: 500 });
@@ -100,8 +141,11 @@ export const PATCH: RequestHandler = async (event) => {
   if (!did) throw error(401, 'Unauthorized');
 
   const { hide_from_feed } = await event.request.json();
+  if (typeof hide_from_feed !== 'boolean') throw error(400, 'hide_from_feed must be a boolean');
+  const failed = await saveHide(event, did, hide_from_feed);
+  if (failed) return failed;
   try {
-    await upsertHideFromFeed(did, await handleOf(did), hide_from_feed ?? false);
+    await upsertHideFromFeed(did, await handleOf(did), hide_from_feed);
   } catch {
     return json({ error: 'DB_SAVE_FAILED' }, { status: 500 });
   }

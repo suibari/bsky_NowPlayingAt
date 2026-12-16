@@ -9,7 +9,7 @@ vi.mock('./constellation.js', () => ({ getBacklinks: async () => [{ did: SHOWN }
 vi.mock('./genres.js', () => ({
   getGenreCache: async () => ({ genresFor: () => [] }),
   fillGenres: vi.fn(),
-  pickArtistsToFill: vi.fn(),
+  pickArtistsToFill: () => [],
 }));
 vi.mock('./genreSource.js', () => ({ genreSource: {} }));
 vi.mock('./ollama.js', () => ({ normalizeGenres: vi.fn() }));
@@ -34,7 +34,7 @@ vi.mock('../../shared/plays.js', async (original) => ({
     const { records } = await list('play', { limit: 1 });
     return {
       plays: records.map((r) => ({
-        uri: r.uri, cid: 'cid', track: 'Song', artist: 'Artist', postedAt: new Date().toISOString(),
+        uri: r.uri, cid: 'cid', track: 'Song', artist: 'Artist', source: 'legacy', postedAt: new Date().toISOString(),
       })),
     };
   },
@@ -63,7 +63,16 @@ vi.mock('@atproto/api', () => ({
   },
 }));
 
-const { getHotContent } = await import('./bsky.js');
+const { getHotContent, scanAllHistory } = await import('./bsky.js');
+
+/** Config records by DID, read over HTTP. `null` is an unreadable PDS. */
+let configs: Record<string, object | null> = {};
+vi.stubGlobal('fetch', async (input: URL) => {
+  const did = new URL(input).searchParams.get('repo')!;
+  const value = configs[did];
+  if (value === null) return new Response('', { status: 502 });
+  return Response.json({ records: value ? [{ value }] : [] });
+});
 
 const typesOf = (timeline: any[], did: string) =>
   timeline.filter((i) => i.author.did === did).map((i) => i.type).sort();
@@ -71,6 +80,7 @@ const typesOf = (timeline: any[], did: string) =>
 describe('getHotContent timeline', () => {
   beforeEach(() => {
     getHiddenFromFeedDids.mockReset();
+    configs = {};
   });
 
   it('leaves out every item of users who hide themselves from feeds', async () => {
@@ -89,5 +99,41 @@ describe('getHotContent timeline', () => {
   it('fails instead of publishing when the setting cannot be read', async () => {
     getHiddenFromFeedDids.mockRejectedValue(new Error('db down'));
     await expect(getHotContent()).rejects.toThrow('db down');
+  });
+
+  it('follows the config record over the saved setting', async () => {
+    getHiddenFromFeedDids.mockResolvedValue([SHOWN]);
+    configs = { [SHOWN]: { hideFromFeed: false }, [HIDDEN]: { hideFromFeed: true } };
+    const { timeline } = await getHotContent();
+    expect(typesOf(timeline, HIDDEN)).toEqual([]);
+    expect(typesOf(timeline, SHOWN)).toEqual(['history', 'playlist', 'reaction']);
+  });
+
+  it('uses the saved setting while the record has no value', async () => {
+    getHiddenFromFeedDids.mockResolvedValue([HIDDEN]);
+    configs = { [HIDDEN]: { hubRef: 'at://hub' } };
+    const { timeline } = await getHotContent();
+    expect(typesOf(timeline, HIDDEN)).toEqual([]);
+    expect(typesOf(timeline, SHOWN)).toEqual(['history', 'playlist', 'reaction']);
+  });
+
+  it('leaves out users whose record cannot be read', async () => {
+    getHiddenFromFeedDids.mockResolvedValue([]);
+    configs = { [HIDDEN]: null };
+    const { timeline } = await getHotContent();
+    expect(typesOf(timeline, HIDDEN)).toEqual([]);
+  });
+});
+
+describe('scanAllHistory listeners', () => {
+  it('leaves out users hidden by their record, and fails when the saved setting is unknown', async () => {
+    getHiddenFromFeedDids.mockResolvedValue([]);
+    configs = { [HIDDEN]: { hideFromFeed: true } };
+    const { artists } = await scanAllHistory();
+    const listeners = artists.flatMap((shard) =>
+      Object.values(shard.artists).flatMap((a) => a.l.map(([i]) => shard.dids[i])));
+    expect(listeners).toEqual([SHOWN]);
+    getHiddenFromFeedDids.mockRejectedValue(new Error('db down'));
+    await expect(scanAllHistory()).rejects.toThrow('db down');
   });
 });

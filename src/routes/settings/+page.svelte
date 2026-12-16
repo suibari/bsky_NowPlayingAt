@@ -15,7 +15,10 @@
   let attachImage = true;
   let customText = "";
   let postProbability = 100;
-  let hideFromFeed = false;
+  // null until it is known; the switch stays disabled, so an unknown value is never saved.
+  let hideFromFeed: boolean | null = null;
+  let savedHideFromFeed: boolean | null = null;
+  let loaded = false;
   let saving = false;
   let saved = false;
   let saveError = "";
@@ -31,10 +34,12 @@
         attachImage = data.attach_image ?? true;
         customText = data.custom_text ?? "";
         postProbability = data.post_probability ?? 100;
-        hideFromFeed = data.hide_from_feed ?? false;
+        hideFromFeed = savedHideFromFeed = data.hide_from_feed ?? null;
       }
     } catch {
       // not registered yet
+    } finally {
+      loaded = true;
     }
   });
 
@@ -69,15 +74,19 @@
           attach_image: attachImage,
           custom_text: customText.trim() || null,
           post_probability: postProbability,
-          hide_from_feed: hideFromFeed,
+          // Written to the user's PDS, so only when it changed.
+          hide_from_feed: hideFromFeed === savedHideFromFeed ? undefined : hideFromFeed,
         }),
       });
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
         saveError = err.error === 'DB_SAVE_FAILED'
           ? get(t)('settings.error.DB_SAVE_FAILED')
-          : get(t)('settings.error.save');
+          : err.error === 'PDS_SAVE_FAILED'
+            ? get(t)('settings.error.PDS_SAVE_FAILED')
+            : get(t)('settings.error.save');
       } else {
+        savedHideFromFeed = hideFromFeed;
         saved = true;
       }
     } catch {
@@ -221,17 +230,25 @@
             <h3 class="text-xl font-semibold text-white">{$t('settings.privacy.title')}</h3>
           </div>
           <p class="text-gray-400 text-sm mb-4">{$t('settings.privacy.description')}</p>
-          <div class="flex items-center justify-between">
-            <span class="text-sm text-gray-400">{$t('settings.privacy.hide.toggle')}</span>
+          <div class="flex items-center justify-between gap-4">
+            <span id="hide-from-feed-label" class="text-sm text-gray-400">{$t('settings.privacy.hide.toggle')}</span>
             <button
+              type="button"
+              role="switch"
+              aria-checked={hideFromFeed ?? false}
+              aria-labelledby="hide-from-feed-label"
+              disabled={hideFromFeed === null}
               on:click={() => (hideFromFeed = !hideFromFeed)}
-              class="relative inline-flex h-6 w-11 items-center rounded-full transition-colors {hideFromFeed ? 'bg-green-500' : 'bg-gray-600'}"
+              class="relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors disabled:opacity-40 {hideFromFeed ? 'bg-green-500' : 'bg-gray-600'}"
             >
               <span
                 class="inline-block h-4 w-4 transform rounded-full bg-white transition-transform {hideFromFeed ? 'translate-x-6' : 'translate-x-1'}"
               ></span>
             </button>
           </div>
+          {#if loaded && hideFromFeed === null}
+            <p class="text-red-400 text-sm mt-2">{$t('settings.privacy.hide.unavailable')}</p>
+          {/if}
         </div>
 
         <!-- Shared save -->
