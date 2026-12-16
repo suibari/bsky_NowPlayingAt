@@ -2,6 +2,7 @@ import { get } from 'svelte/store';
 import { userProfile } from '$lib/stores';
 import { publicAgent, getPdsEndpoint } from '$lib/atproto';
 import { getBacklinks } from '$lib/constellation';
+import { followedAmong } from '$lib/followeeFeed';
 import type { Track as MusicTrack } from '$lib/music';
 import { type HistoryRecord, type PlaylistRecord, type ReactionRecord, type Track as SchemaTrack, type ConstellationRecord } from '$lib/schema';
 import type { AppBskyFeedPost, BlobRef } from '@atproto/api';
@@ -276,40 +277,18 @@ export async function ensureConfig() {
 const HUB_DID = 'did:plc:uixgxpiqf4i63p6rgpu7ytmx';
 const HUB_REF = `at://${HUB_DID}/app.bsky.actor.profile/self`;
 
-// --- FOLLOWEES FEED (おすすめ) ---
+// --- FOLLOWEES ---
 
-/**
- * Build the "Recommend" feed: history records played by the people the given
- * user follows, returned in random order. Item shape matches the discovery
- * timeline `history` items so they can be rendered with ActivityCard.
- */
-export async function getFolloweesFeed(did: string) {
-  // 1. Collect followees (with their profiles) up to a reasonable cap.
-  const follows: any[] = [];
-  let cursor: string | undefined = undefined;
-  for (let page = 0; page < 3; page++) {
-    const res = await publicAgent.app.bsky.graph.getFollows({ actor: did, limit: 100, cursor });
-    follows.push(...res.data.follows);
-    cursor = res.data.cursor;
-    if (!cursor) break;
-  }
+const RELATIONSHIPS_TIMEOUT_MS = 5000;
 
-  if (follows.length === 0) return [];
-
-  const profilesByDid = new Map<string, any>();
-  follows.forEach((f) => profilesByDid.set(f.did, f));
-
-  // 2. Read their plays from the cached timeline only. It already leaves out
-  // users who hide themselves from feeds; their PDS records would not.
-  const res = await fetch('/api/timeline');
-  if (!res.ok) throw new Error(`timeline: HTTP ${res.status}`);
-  const { data } = await res.json();
-  if (!Array.isArray(data)) return [];
-
-  // 3. Random order.
-  return data
-    .filter((item: any) => item.type === 'history' && profilesByDid.has(item.author?.did))
-    .sort(() => Math.random() - 0.5);
+/** Which of `dids` the viewer follows on Bluesky. Throws when Bluesky cannot answer. */
+export function getFollowedAmong(viewer: string, dids: Iterable<string>): Promise<Set<string>> {
+  return followedAmong(
+    (params) =>
+      publicAgent.app.bsky.graph.getRelationships(params, { signal: AbortSignal.timeout(RELATIONSHIPS_TIMEOUT_MS) }),
+    viewer,
+    dids,
+  );
 }
 
 // --- HYDRATION ---
