@@ -3,12 +3,13 @@ import type { RequestHandler } from './$types';
 import { Agent } from '@atproto/api';
 import { getSessionDid } from '$lib/server/session';
 import { createSessionOAuthClient, restoreOAuthSession } from '$lib/server/oauth';
+import { configRepo, ensureConfigRecord } from '$lib/server/configRecord';
+import { getSession } from '$lib/server/db';
 
-const NSID_CONFIG = 'com.suibari.nowplayingat.config';
 const NSID_PLAYLIST = 'com.suibari.nowplayingat.playlist';
-const HUB_DID = 'did:plc:uixgxpiqf4i63p6rgpu7ytmx';
-const HUB_REF = `at://${HUB_DID}/app.bsky.actor.profile/self`;
 
+// Called each time a signed-in user opens the site. Also moves the hide setting
+// from the database into the record for users who set it before it lived there.
 export const POST: RequestHandler = async (event) => {
   const did = await getSessionDid(event);
   if (!did) throw error(401, 'Unauthorized');
@@ -18,37 +19,15 @@ export const POST: RequestHandler = async (event) => {
   const agent = new Agent(session);
 
   try {
-    const res = await agent.com.atproto.repo.listRecords({
-      repo: did,
-      collection: NSID_CONFIG,
-      limit: 1,
-    });
-
-    if (res.data.records.length > 0) {
-      const rec = res.data.records[0].value as any;
-      if (rec.hubRef !== HUB_REF) {
-        const rkey = res.data.records[0].uri.split('/').pop();
-        const now = new Date().toISOString();
-        await agent.com.atproto.repo.putRecord({
-          repo: did,
-          collection: NSID_CONFIG,
-          rkey: rkey!,
-          record: {
-            ...rec,
-            $type: NSID_CONFIG,
-            hubRef: HUB_REF,
-            createdAt: rec.createdAt ?? rec.updatedAt ?? now,
-            updatedAt: now,
-          },
-        });
+    const created = await ensureConfigRecord(configRepo(agent, did), async () => {
+      try {
+        return (await getSession(did))?.hide_from_feed;
+      } catch (e) {
+        console.error('[config] could not read the saved hide setting for', did, e);
+        return undefined;
       }
-    } else {
-      const now = new Date().toISOString();
-      await agent.com.atproto.repo.createRecord({
-        repo: did,
-        collection: NSID_CONFIG,
-        record: { $type: NSID_CONFIG, hubRef: HUB_REF, createdAt: now, updatedAt: now },
-      });
+    });
+    if (created) {
       // Tag the auto-created favorites so timeline filters can identify it reliably.
       await agent.com.atproto.repo.createRecord({
         repo: did,

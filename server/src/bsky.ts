@@ -9,6 +9,7 @@ import { songKey, artistShard, ARTIST_INDEX_SHARDS } from '../../shared/keys.js'
 import type { ArtistIndex as SharedArtistIndex, UserStatsIndex as SharedUserStatsIndex } from '../../shared/kvTypes.js';
 import { artworkUrlFor, isNowPlayingAtPlay, listPlays, type ListFn, type RawRecord } from '../../shared/plays.js';
 import { fillGenres, getGenreCache, pickArtistsToFill } from './genres.js';
+import { readRecordedHide } from '../../shared/hideSetting.js';
 import { genreSource } from './genreSource.js';
 import { normalizeGenres } from './ollama.js';
 
@@ -19,6 +20,20 @@ function pdsListFn(pdsAgent: Agent, did: string): ListFn {
     const res = await pdsAgent.com.atproto.repo.listRecords({ repo: did, collection, limit, cursor });
     return { records: res.data.records as unknown as RawRecord[], cursor: res.data.cursor };
   };
+}
+
+/**
+ * Whether the user hides their plays from feeds. Their config record decides;
+ * the database answers only for users whose setting has not been recorded yet.
+ * An unreadable record counts as hidden until the next run.
+ */
+async function isHiddenFromFeed(pds: string, did: string, savedHidden: ReadonlySet<string>): Promise<boolean> {
+  try {
+    return (await readRecordedHide(pds, did)) ?? savedHidden.has(did);
+  } catch (e) {
+    console.warn(`Failed to read the hide setting of ${did}`, e);
+    return true;
+  }
 }
 
 // --- PLAYLISTS ---
@@ -144,7 +159,7 @@ export async function scanAllHistory(): Promise<ScanResult> {
   const userDids = Array.from(new Set(backlinks.map(b => b.did)));
   // Feed-hidden users still count towards play totals and representative tracks;
   // they are only left out of the artist page's listener list.
-  const hiddenDids = new Set(await getHiddenFromFeedDids().catch(() => [] as string[]));
+  const savedHidden = new Set(await getHiddenFromFeedDids());
 
   let totalPlays = 0;
   const daily: Record<string, number> = {};
@@ -163,6 +178,7 @@ export async function scanAllHistory(): Promise<ScanResult> {
     await Promise.all(batch.map(async (did) => {
       const pds = await getPdsEndpoint(did);
       if (!pds) return;
+      const hidden = await isHiddenFromFeed(pds, did, savedHidden);
       const pdsAgent = new Agent({ service: pds });
 
       const u: UserAcc = {
@@ -251,7 +267,7 @@ export async function scanAllHistory(): Promise<ScanResult> {
           }
           a.p++;
           if (isNewer(iso, a.nameAt)) { a.n = v.artist; a.nameAt = iso; }
-          if (!hiddenDids.has(did)) {
+          if (!hidden) {
             a.listeners.set(did, (a.listeners.get(did) ?? 0) + 1);
           }
           if (sk) {
@@ -437,7 +453,7 @@ async function getPostLikesDetailed(
  * keeps the previous snapshot, instead of publishing users who opted out.
  */
 export async function getHotContent() {
-  const hiddenDids = new Set(await getHiddenFromFeedDids());
+  const savedHidden = new Set(await getHiddenFromFeedDids());
   const hotGenreCache = await getGenreCache();
   const backlinks = await getBacklinks(HUB_REF, `${NSID_CONFIG}:hubRef`);
   const uniqueDids = new Set(backlinks.map(b => b.did));
@@ -456,9 +472,6 @@ export async function getHotContent() {
   const userStats = new Map<string, { profile: any, count: number, recent24: number }>();
   const playlistCache = new Map<string, any>();
   const timelineItems: any[] = [];
-  const addToTimeline = (did: string, item: any) => {
-    if (!hiddenDids.has(did)) timelineItems.push(item);
-  };
 
   // Per-user listening profile for the recommendation score (Jaccard + genre).
   // Built from the 7-day history scan below (HOT_HISTORY_MS, no extra PDS fetches);
@@ -615,6 +628,10 @@ export async function getHotContent() {
     await Promise.all(batch.map(async (did) => {
       const pds = await getPdsEndpoint(did);
       if (!pds) return;
+      const hidden = await isHiddenFromFeed(pds, did, savedHidden);
+      const addToTimeline = (item: any) => {
+        if (!hidden) timelineItems.push(item);
+      };
 
       const pdsAgent = new Agent({ service: pds });
       try {
@@ -631,7 +648,7 @@ export async function getHotContent() {
               continue;
             }
             addReaction({ ...v, author: profilesMap.get(did) || { did, handle: 'unknown' }, uri: r.uri });
-            addToTimeline(did, {
+            addToTimeline({
               type: 'reaction',
               author: profilesMap.get(did) || { did, handle: 'unknown' },
               record: v,
@@ -680,7 +697,7 @@ export async function getHotContent() {
               if (ak) prof.artistFreq[ak] = (prof.artistFreq[ak] || 0) + 1;
             }
 
-            addToTimeline(did, {
+            addToTimeline({
               type: 'history',
               author: profilesMap.get(did) || { did, handle: 'unknown' },
               record: v,
@@ -735,7 +752,7 @@ export async function getHotContent() {
               continue;
             }
             if (tsP >= Date.now() - HOT_HISTORY_MS) {
-              addToTimeline(did, {
+              addToTimeline({
                 type: 'playlist',
                 author: profilesMap.get(did) || { did, handle: 'unknown' },
                 record: v,
