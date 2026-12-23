@@ -2,7 +2,7 @@ import { json, error } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { createOAuthClient } from '$lib/server/oauth';
 import { REQUIRED_SCOPE } from '$shared/oauthScope';
-import { COPY_DECLINE_COOKIE } from '$lib/server/session';
+import { COPY_DECLINE_COOKIE, startOAuthFlow } from '$lib/server/session';
 
 // `prompt` の許可値。'create' は認可サーバー側のアカウント作成画面から始める
 // サインアップ導線で使う（bsky.social は prompt_values_supported に 'create' を含む）。
@@ -32,6 +32,8 @@ export const GET: RequestHandler = async (event) => {
     const oauthClient = await createOAuthClient(event.url.origin);
     console.log('[login] origin:', event.url.origin, 'client_id:', oauthClient.clientMetadata.client_id, 'prompt:', prompt ?? '-');
     const url = await oauthClient.authorize(handle, {
+      // Binds the callback to this browser (checked in /oauth/callback).
+      state: await startOAuthFlow(event),
       scope: REQUIRED_SCOPE,
       ...(prompt ? { prompt } : {}),
     });

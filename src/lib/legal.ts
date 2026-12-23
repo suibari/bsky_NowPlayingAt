@@ -104,7 +104,7 @@ const privacyJa: LegalDocument = {
   title: 'プライバシーポリシー',
   description: '「なうぷれあっと」における利用者情報の取扱いについて説明します。',
   updatedLabel: '制定・最終更新',
-  updatedAt: '2026年12月6日',
+  updatedAt: '2026年12月16日',
   introduction:
     'すいばり（以下「運営者」）は、「なうぷれあっと」（以下「本サービス」）における利用者に関する情報を、次のとおり取り扱います。',
   sections: [
@@ -138,7 +138,7 @@ const privacyJa: LegalDocument = {
       paragraphs: [
         'OAuth セッションと自動投稿等の設定は、運営者が利用するデータベースに保存されます。サインイン状態を識別する Cookie は利用者のブラウザに保存されます。',
         '再生履歴、プレイリスト、リアクションおよび本サービス用設定の一部は、利用者の PDS に保存されます。これらは AT Protocol 上の公開レコードとして第三者から取得・閲覧・再利用される可能性があります。Bluesky への投稿を有効にした場合、投稿内容も公開されます。',
-        '「フィード・ライブに表示しない」設定は、本サービス内の対象表示から除外する機能です。PDS 上のレコードを非公開にしたり、他のサービスによる取得を防いだりする機能ではありません。',
+        '「フィード・ライブに表示しない」設定は、本サービス内の対象表示から除外する機能です。PDS 上のレコードを非公開にしたり、他のサービスによる取得を防いだりする機能ではありません。設定の値は、利用者の PDS に公開レコードとして保存されます。対応する他のサービス（Nagi など）は、その値を見て表示を控えます。',
       ],
     },
     {
@@ -289,7 +289,7 @@ const privacyEn: LegalDocument = {
   title: 'Privacy Policy',
   description: 'How NowPlayingAt handles information relating to its users.',
   updatedLabel: 'Effective and last updated',
-  updatedAt: 'December 6, 2026',
+  updatedAt: 'December 16, 2026',
   introduction:
     'This Privacy Policy explains how suibari (the “Operator”) handles information relating to users of NowPlayingAt (the “Service”).',
   sections: [
@@ -323,7 +323,7 @@ const privacyEn: LegalDocument = {
       paragraphs: [
         'OAuth sessions and settings such as auto-post preferences are stored in a database used by the Operator. A session cookie is stored in your browser.',
         'Listening history, playlists, reactions and some Service configuration are stored on your PDS. They may be public AT Protocol records that third parties can retrieve, view and reuse. Content posted to Bluesky is also public.',
-        'The “hide from feeds and live” setting removes your data from specified views within this Service. It does not make PDS records private or stop other services from retrieving them.',
+        'The “hide from feeds and live” setting removes your data from specified views within this Service. It does not make PDS records private or stop other services from retrieving them. The setting itself is saved as a public record on your PDS, so that other services that support it, such as Nagi, can follow it.',
       ],
     },
     {

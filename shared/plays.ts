@@ -82,6 +82,8 @@ export interface PlayView {
   clientAgent?: string;
   /** A NowPlayingAt play merged into this representative during deduplication. */
   includesNowPlayingAtPlay?: true;
+  /** MusicBrainz release id (bare UUID) when the teal play carries one. */
+  releaseMbId?: string;
 }
 
 // ---------------------------------------------------------------------------
@@ -149,6 +151,15 @@ function providerOf(rec: TealPlayRecord): string | undefined {
   return rec.submissionClientAgent ? clientIdOf(rec.submissionClientAgent) : undefined;
 }
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+/** A bare MusicBrainz UUID; some clients write it as "mbid:<uuid>". */
+export function bareMbId(v: unknown): string | undefined {
+  if (typeof v !== 'string') return undefined;
+  const id = v.trim().toLowerCase().replace(/^mbid:/, '');
+  return UUID_RE.test(id) ? id : undefined;
+}
+
 function artistOf(rec: TealPlayRecord): string {
   const fromArtists = Array.isArray(rec.artists)
     ? rec.artists.map((a) => (typeof a?.artistName === 'string' ? a.artistName.trim() : '')).filter(Boolean)
@@ -180,6 +191,7 @@ export function fromTealPlay(raw: RawRecord<TealPlayRecord>, source: 'teal' | 't
     playedAt,
     sortTime: tidMicros ?? playedMicros ?? 0,
     clientAgent: v.submissionClientAgent,
+    releaseMbId: bareMbId(v.releaseMbId),
   };
 }
 
@@ -345,10 +357,12 @@ export function dedupePlays(plays: PlayView[]): PlayView[] {
 /** Same-origin URL that lazily resolves artwork for a play without its own. */
 export const ARTWORK_RESOLVER_VERSION = '3';
 
-export function artworkUrlFor(p: Pick<PlayView, 'artist' | 'track' | 'album'>): string {
+export function artworkUrlFor(p: Pick<PlayView, 'artist' | 'track' | 'album' | 'releaseMbId'>): string {
   if (!p.artist || !p.track) return '';
   const q = new URLSearchParams({ artist: p.artist, title: p.track });
   if (p.album) q.set('album', p.album);
+  // The exact release finds its cover even when no store sells the record.
+  if (p.releaseMbId) q.set('release', p.releaseMbId);
   // Resolver version: browsers cache the redirect for 30 days, so a better
   // resolver needs a new URL to be seen.
   q.set('v', ARTWORK_RESOLVER_VERSION);

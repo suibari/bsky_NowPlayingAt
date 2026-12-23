@@ -95,6 +95,8 @@ export interface ConfigRecord {
   hubRef: string;
   createdAt?: string;
   updatedAt: string;
+  /** Hide the user's plays from feeds and live. Missing: not recorded yet (shared/hideSetting.ts). */
+  hideFromFeed?: boolean;
 }
 
 export interface ConstellationRecord {
