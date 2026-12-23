@@ -80,6 +80,14 @@ describe('guardedFetch', () => {
     expect(await codeOf(createGuardedFetch({ fetch: fetchFn })('https://pds.example.com/'))).toBe('redirect');
   });
 
+  it('followRedirects lets the platform follow, and still caps the final body', async () => {
+    const { calls, fetchFn } = mockFetch(() =>
+      new Response('', { headers: { 'content-length': String(2048) } }));
+    const follow = createGuardedFetch({ fetch: fetchFn, followRedirects: true, maxBytes: 1024 });
+    expect(await codeOf(follow('https://api.example.com/'))).toBe('too_large');
+    expect(calls[0].init?.redirect).toBe('follow');
+  });
+
   it('times out a server that never answers', async () => {
     const { calls, fetchFn } = mockFetch(({ init }) => new Promise<Response>((_, reject) => {
       init?.signal?.addEventListener('abort', () => reject(init.signal!.reason));

@@ -4,7 +4,7 @@ import type { RequestHandler } from './$types';
 import { Agent } from '@atproto/api';
 import { getSessionDid } from '$lib/server/session';
 import { upsertSession, getSession, upsertHideFromFeed, getScrobbleToken } from '$lib/server/db';
-import { publicAgent } from '$lib/atproto';
+import { publicAgent } from '$lib/server/publicAgent';
 import { getPdsEndpoint } from '$shared/pdsEndpoint';
 import { guardedFetch } from '$shared/guardedFetch';
 import { configRepo, writeHide } from '$lib/server/configRecord';

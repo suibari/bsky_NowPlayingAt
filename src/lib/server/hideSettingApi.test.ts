@@ -14,7 +14,7 @@ vi.mock('$lib/server/db', () => db);
 vi.mock('$lib/server/session', () => ({ getSessionDid: async () => DID }));
 vi.mock('$lib/server/oauth', () => ({ createSessionOAuthClient: async () => ({}), restoreOAuthSession }));
 vi.mock('$lib/server/configRecord', () => ({ configRepo: () => 'repo', writeHide }));
-vi.mock('$lib/atproto', () => ({
+vi.mock('$lib/server/publicAgent', () => ({
   publicAgent: { getProfile: async () => ({ data: { handle: 'a.test' } }) },
 }));
 vi.mock('$shared/pdsEndpoint', () => ({ getPdsEndpoint: async () => 'https://pds.example' }));

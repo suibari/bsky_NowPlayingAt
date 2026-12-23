@@ -10,6 +10,7 @@
 // the next ticks instead of the same failing users every minute.
 
 import { claimDueMigrations } from './db.js';
+import { createApiFetch } from './apiFetch.js';
 
 const TICK_MS = 60_000;
 const MAX_CONCURRENT_USERS = 3;
@@ -32,7 +33,8 @@ export class MigrationScheduler {
     private secret: string,
     deps: Partial<MigrationSchedulerDeps> = {},
   ) {
-    this.deps = { claimDue: claimDueMigrations, fetch: (...a) => fetch(...a), ...deps };
+    // Shared secret in Authorization: redirects refused, see apiFetch.ts.
+    this.deps = { claimDue: claimDueMigrations, fetch: createApiFetch(BATCH_TIMEOUT_MS), ...deps };
   }
 
   start(): void {

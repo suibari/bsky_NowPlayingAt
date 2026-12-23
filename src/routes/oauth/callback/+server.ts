@@ -2,7 +2,7 @@ import { redirect, error } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { createOAuthClient, type CallbackBinding } from '$lib/server/oauth';
 import { finishOAuthFlow, startBrowserSession } from '$lib/server/session';
-import { publicAgent } from '$lib/atproto';
+import { publicAgent } from '$lib/server/publicAgent';
 import { upsertSession, reserveMigration } from '$lib/server/db';
 import { missingScopes } from '$shared/oauthScope';
 import { COPY_DECLINE_COOKIE } from '$lib/server/session';

@@ -1,4 +1,12 @@
 import { type ConstellationRecord, LIKE_SOURCE } from './schema.js';
+import { guardedFetch } from '../../shared/guardedFetch.js';
+
+/**
+ * Most pages one getBacklinks call walks. The hub's backlinks (one per
+ * registered user) are read at 100 per page, so this stops at 10,000 records;
+ * a cursor that never ends would otherwise keep the poller looping forever.
+ */
+export const MAX_BACKLINK_PAGES = 100;
 
 export async function getBacklinks(
   subject: string,
@@ -7,9 +15,17 @@ export async function getBacklinks(
 ): Promise<ConstellationRecord[]> {
   const allRecords: ConstellationRecord[] = [];
   let cursor: string | undefined;
+  let pages = 0;
 
   try {
     do {
+      if (pages++ >= MAX_BACKLINK_PAGES) {
+        console.warn(
+          `[Constellation] Stopped after ${MAX_BACKLINK_PAGES} pages (${allRecords.length} records); the rest is left out`,
+        );
+        break;
+      }
+
       const params = new URLSearchParams();
       params.set('subject', subject);
       params.set('limit', limit.toString());
@@ -18,7 +34,7 @@ export async function getBacklinks(
 
       const url = `https://constellation.microcosm.blue/xrpc/blue.microcosm.links.getBacklinks?${params.toString()}`;
 
-      const res = await fetch(url);
+      const res = await guardedFetch(url);
       if (res.ok) {
         const data = await res.json();
 
@@ -56,7 +72,7 @@ export async function getPostLikes(
     params.set('limit', limit.toString());
 
     const url = `https://constellation.microcosm.blue/xrpc/blue.microcosm.links.getBacklinks?${params.toString()}`;
-    const res = await fetch(url);
+    const res = await guardedFetch(url);
     if (!res.ok) {
       console.warn(`[Constellation] getPostLikes failed: ${res.status}`);
       return { count: 0, dids: [] };

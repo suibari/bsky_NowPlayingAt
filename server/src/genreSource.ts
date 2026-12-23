@@ -9,6 +9,7 @@
 // HTTP errors so the cache records 'error' and retries sooner.
 
 import type { GenreSource } from './genres.js';
+import { createGuardedFetch } from '../../shared/guardedFetch.js';
 
 const USER_AGENT = 'NowPlayingAt/2 (https://nowplayingat.suibari.com)';
 const MB_BASE = 'https://musicbrainz.org/ws/2';
@@ -16,6 +17,14 @@ const DISCOGS_BASE = 'https://api.discogs.com';
 const MB_MIN_SCORE = 90;
 const MAX_TAGS = 5;
 const TIMEOUT_MS = 15_000;
+/** Search and lookup answers are tens of KB; anything near this is broken. */
+const MAX_RESPONSE_BYTES = 4 * 1024 * 1024;
+
+// MusicBrainz is asked without credentials, so its redirects are followed as
+// before. Discogs requests carry the token in Authorization: a redirect would
+// hand it to another host, so they are refused.
+const publicFetch = createGuardedFetch({ timeoutMs: TIMEOUT_MS, maxBytes: MAX_RESPONSE_BYTES, followRedirects: true });
+const authedFetch = createGuardedFetch({ timeoutMs: TIMEOUT_MS, maxBytes: MAX_RESPONSE_BYTES });
 
 /**
  * Serializes calls and keeps at least `gapMs` between their starts.
@@ -46,9 +55,9 @@ const RATE_LIMIT_WAIT_MS = 3000;
 /** GET JSON; 503/429 (rate limited) are retried after a pause. */
 async function getJson(url: string, headers: Record<string, string> = {}): Promise<any> {
   for (let attempt = 0; ; attempt++) {
-    const res = await fetch(url, {
+    const fetchFn = 'Authorization' in headers ? authedFetch : publicFetch;
+    const res = await fetchFn(url, {
       headers: { 'User-Agent': USER_AGENT, Accept: 'application/json', ...headers },
-      signal: AbortSignal.timeout(TIMEOUT_MS),
     });
     if (res.ok) return res.json();
     if ((res.status === 503 || res.status === 429) && attempt < RATE_LIMIT_RETRIES) {

@@ -11,6 +11,10 @@
 import { getAutoPostDids, loadJetstreamCursor, saveJetstreamCursor } from './db.js';
 import { isOwnClientAgent } from '../../shared/plays.js';
 import { NSID_TEAL_PLAY, type TealPlayRecord } from '../../shared/teal.js';
+import { AUTO_POST_TIMEOUT_MS, createApiFetch } from './apiFetch.js';
+
+// Shared secret in Authorization: redirects refused, see apiFetch.ts.
+const autoPostFetch = createApiFetch(AUTO_POST_TIMEOUT_MS);
 
 const HOUR_US = 60 * 60 * 1_000_000;
 const REWIND_US = 5 * 1_000_000;
@@ -283,7 +287,7 @@ export class JetstreamDetector {
   private async post(hit: NonNullable<ReturnType<typeof playToForward>>): Promise<void> {
     const label = `${hit.did} ${hit.play.value.artists?.[0]?.artistName ?? '?'} - ${hit.play.value.trackName}`;
     try {
-      const res = await fetch(`${this.cfg.apiUrl}/api/auto-post`, {
+      const res = await autoPostFetch(`${this.cfg.apiUrl}/api/auto-post`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${this.cfg.sharedSecret}` },
         body: JSON.stringify(hit),

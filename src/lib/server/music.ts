@@ -1,7 +1,13 @@
 import type { Track } from '$lib/music';
 import { env } from '$env/dynamic/private';
+import { createGuardedFetch } from '$shared/guardedFetch';
 
 const DISCOGS_UA = 'NowPlayingAt/1.0 (https://nowplayingat.suibari.com)';
+
+// The request carries the Discogs token, so redirects are refused (the token
+// would go to the new host); a stalled or oversized answer fails like any
+// other error, with no results. 20 results are tens of KB.
+const discogsFetch = createGuardedFetch({ timeoutMs: 8000, maxBytes: 4 * 1024 * 1024 });
 
 export async function searchTracks(artist: string, title: string): Promise<Track[]> {
   return searchDiscogsQuery(`${artist} ${title}`);
@@ -10,7 +16,7 @@ export async function searchTracks(artist: string, title: string): Promise<Track
 // Used by /api/search for free-form user queries, and searchTracks above
 export async function searchDiscogsQuery(query: string): Promise<Track[]> {
   try {
-    const res = await fetch(
+    const res = await discogsFetch(
       `https://api.discogs.com/database/search?q=${encodeURIComponent(query)}&type=release&per_page=20&token=${env.DISCOGS_TOKEN}`,
       { headers: { 'User-Agent': DISCOGS_UA } },
     );

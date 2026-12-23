@@ -19,6 +19,7 @@ try {
 import { getHotContent, scanAllHistory } from './bsky.js';
 import { JetstreamDetector, jetstreamConfigFromEnv } from './jetstream.js';
 import { MigrationScheduler } from './migration.js';
+import { CACHE_PUSH_TIMEOUT_MS, createApiFetch } from './apiFetch.js';
 
 const CACHE_REFRESH_INTERVAL_MS = 5 * 60_000;
 // Full history scan is heavier than the hot/timeline refresh, and all-time
@@ -38,6 +39,7 @@ if (!SHARED_SECRET) {
 // every run, so it is left out of the comparison; when the content is unchanged
 // the KV entry keeps its previous `updatedAt`.
 const lastPushedHash = new Map<string, string>();
+const cacheFetch = createApiFetch(CACHE_PUSH_TIMEOUT_MS);
 
 function contentHash(data: any): string {
   const comparable =
@@ -54,7 +56,7 @@ async function pushCache(key: string, data: any) {
     return;
   }
   try {
-    const res = await fetch(`${API_URL}/api/cache`, {
+    const res = await cacheFetch(`${API_URL}/api/cache`, {
       method: 'PUT',
       headers: {
         'Content-Type': 'application/json',
