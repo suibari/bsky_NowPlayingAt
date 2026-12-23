@@ -3,7 +3,8 @@ import type { RequestHandler } from './$types';
 import { getSessionDid } from '$lib/server/session';
 import { deleteScrobbleToken, getScrobbleToken, upsertScrobbleToken } from '$lib/server/db';
 import { generateScrobbleToken, hashScrobbleToken } from '$lib/server/scrobbleToken';
-import { getPdsEndpoint } from '$lib/atproto';
+import { getPdsEndpoint } from '$shared/pdsEndpoint';
+import { guardedFetch } from '$shared/guardedFetch';
 import { NSID_TEAL_PLAY, type TealPlayRecord } from '$shared/teal';
 import { NPAT_CLIENT } from '$shared/plays';
 
@@ -29,7 +30,7 @@ async function lastReceivedPlay(did: string): Promise<ReceivedPlay | null> {
   url.searchParams.set('repo', did);
   url.searchParams.set('collection', NSID_TEAL_PLAY);
   url.searchParams.set('limit', '30');
-  const res = await fetch(url, { signal: AbortSignal.timeout(5000) });
+  const res = await guardedFetch(url, { signal: AbortSignal.timeout(5000) });
   if (!res.ok) return null;
   const data = (await res.json()) as { records?: { value: TealPlayRecord }[] };
   for (const { value: v } of data.records ?? []) {

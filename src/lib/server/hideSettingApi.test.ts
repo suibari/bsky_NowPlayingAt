@@ -16,8 +16,8 @@ vi.mock('$lib/server/oauth', () => ({ createSessionOAuthClient: async () => ({})
 vi.mock('$lib/server/configRecord', () => ({ configRepo: () => 'repo', writeHide }));
 vi.mock('$lib/atproto', () => ({
   publicAgent: { getProfile: async () => ({ data: { handle: 'a.test' } }) },
-  getPdsEndpoint: async () => 'https://pds.example',
 }));
+vi.mock('$shared/pdsEndpoint', () => ({ getPdsEndpoint: async () => 'https://pds.example' }));
 vi.mock('@atproto/api', () => ({ Agent: class {} }));
 
 const api = await import('../../routes/api/register/+server');

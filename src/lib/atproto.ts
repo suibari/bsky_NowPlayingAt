@@ -35,23 +35,7 @@ export async function signOut() {
   if (!res.ok) throw new Error('Failed to sign out');
 }
 
-// Helper: Resolve PDS endpoint from DID document
-export async function getPdsEndpoint(did: string): Promise<string | null> {
-  try {
-    if (did.startsWith('did:plc:')) {
-      const res = await fetch(`https://plc.directory/${did}`);
-      const doc = await res.json();
-      const service = doc.service?.find((s: any) => s.type === 'AtprotoPersonalDataServer');
-      return service?.serviceEndpoint || null;
-    } else if (did.startsWith('did:web:')) {
-      const domain = did.slice(8);
-      const res = await fetch(`https://${domain}/.well-known/did.json`);
-      const doc = await res.json();
-      const service = doc.service?.find((s: any) => s.type === 'AtprotoPersonalDataServer');
-      return service?.serviceEndpoint || null;
-    }
-  } catch (e) {
-    console.error('Failed to resolve DID document', e);
-  }
-  return null;
-}
+// The PDS of a DID, resolved and checked by the shared resolver (https origin
+// on a public domain name, guarded fetch). It is a plain Web API module, so the
+// browser can use it too; server code imports it from $shared directly.
+export { getPdsEndpoint } from '$shared/pdsEndpoint';
