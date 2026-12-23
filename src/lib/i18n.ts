@@ -34,12 +34,11 @@ const translations: Record<Locale, Record<string, string>> = {
 
     // --- Main page: tabs ---
     'tab.search': '曲を探す',
-    'tab.recommend': 'おすすめ',
     'tab.hot': 'なうぷれチャート',
     'tab.discovery': 'みんなのなうぷれ',
     'everyone.realtime': 'リアルタイム',
-    'recommend.loading': 'おすすめを読み込み中...',
-    'recommend.empty': 'フォロー中のユーザーの再生履歴がまだありません。',
+    'everyone.following': 'フォロー中',
+    'everyone.others': 'みんな',
     'hot.toptracks': '曲',
     'hot.topplaylists': 'プレイリスト',
     'hot.topusers': 'ユーザー',
@@ -102,6 +101,9 @@ const translations: Record<Locale, Record<string, string>> = {
     'reauth.error': '再サインインを始められませんでした。時間をおいてもう一度お試しください。',
     'reauth.note': 'Bluesky の認可画面で、なうぷれあっとへの権限を許可してください。',
     'reauth.signout': 'サインアウトする',
+    // --- Sign-in callback errors (/?auth_error=…) ---
+    'auth.error.restart': 'サインインを完了できませんでした。サインインを始めたのと同じブラウザで、もう一度最初からサインインしてください（開始から30分を過ぎた場合もやり直しが必要です）。',
+    'auth.error.close': '閉じる',
 
     // --- Alerts / confirms ---
     'confirm.post': '"{{title}}" をBlueskyに投稿しますか？',
@@ -145,6 +147,7 @@ const translations: Record<Locale, Record<string, string>> = {
     'settings.copy.hint.declined': 'コピーを止めています。コピー済みの分はそのまま残ります。',
     'settings.copy.hint.failed': '続けられなくなりました。再開するか、もう一度サインインすると続きから再開します。',
     'settings.copy.reason': '理由: {{reason}}',
+    'settings.copy.copiedSoFar': '{{count}} 件コピー済み',
     'settings.copy.start': 'コピーを始める',
     'settings.copy.resume': '続きからコピーする',
     'settings.copy.decline': 'コピーを止める',
@@ -182,11 +185,13 @@ const translations: Record<Locale, Record<string, string>> = {
     'settings.error.network': 'ネットワークエラーが発生しました',
     'settings.error.save': '保存に失敗しました',
     'settings.error.DB_SAVE_FAILED': 'データ保存に失敗しました。しばらく経ってから再試行してください',
+    'settings.error.PDS_SAVE_FAILED': 'あなたの PDS に設定を保存できませんでした。しばらく経ってから再試行してください',
     'settings.noauth': 'サインインしていません。',
     'settings.gotologin': 'ログイン画面へ',
     'settings.privacy.title': 'プライバシー',
-    'settings.privacy.description': 'おすすめ・リアルタイム・なうぷれライブへの表示を設定します。',
+    'settings.privacy.description': 'リアルタイム・なうぷれライブと、Nagi など対応するほかのサービスへの表示を設定します。この設定は、あなたの PDS に誰でも読めるレコードとして保存します。',
     'settings.privacy.hide.toggle': '自分の再生履歴をフィード・ライブに表示しない',
+    'settings.privacy.hide.unavailable': '今の設定を読み込めませんでした。時間をおいて、ページを再読み込みしてください。',
     'settings.privacy.save': '保存する',
     'settings.privacy.saving': '保存中...',
     'settings.privacy.saved': '保存しました',
@@ -224,7 +229,7 @@ const translations: Record<Locale, Record<string, string>> = {
     'profile.mute.button': 'ユーザーミュート',
     'profile.unmute.button': 'ミュート解除',
     'profile.mute.confirm.title': 'ユーザーをミュートしますか？',
-    'profile.mute.confirm.body': '{{name}} さんをミュートすると、おすすめ・みんなのなうぷれ・なうぷれライブ・なうぷれミックスに表示されなくなります。',
+    'profile.mute.confirm.body': '{{name}} さんをミュートすると、みんなのなうぷれ・なうぷれライブ・なうぷれミックスに表示されなくなります。',
     'profile.mute.confirm.ok': 'ミュートする',
     'profile.mute.confirm.cancel': 'キャンセル',
     'profile.mute.failed': 'ミュートに失敗しました。',
@@ -270,6 +275,8 @@ const translations: Record<Locale, Record<string, string>> = {
     'track.post.bsky': 'Blueskyに投稿',
     'track.add.playlist': 'プレイリストに追加',
     'track.processing': '処理中...',
+    'track.sheet.close': '閉じる',
+    'track.react': 'リアクション',
 
     // --- PlaylistCard ---
     'playlist.tracks': '{{count}} 曲',
@@ -394,12 +401,11 @@ const translations: Record<Locale, Record<string, string>> = {
 
     // --- Main page: tabs ---
     'tab.search': 'Find Music',
-    'tab.recommend': 'For You',
     'tab.hot': 'Chart',
     'tab.discovery': "Everyone's",
     'everyone.realtime': 'Realtime',
-    'recommend.loading': 'Loading recommendations...',
-    'recommend.empty': 'No plays from the people you follow yet.',
+    'everyone.following': 'Following',
+    'everyone.others': 'Everyone',
     'hot.toptracks': 'Tracks',
     'hot.topplaylists': 'Playlists',
     'hot.topusers': 'Users',
@@ -462,6 +468,9 @@ const translations: Record<Locale, Record<string, string>> = {
     'reauth.error': 'Could not start signing in. Please try again in a moment.',
     'reauth.note': 'Allow the permissions for NowPlayingAt on the Bluesky authorization screen.',
     'reauth.signout': 'Sign out',
+    // --- Sign-in callback errors (/?auth_error=…) ---
+    'auth.error.restart': 'Sign-in could not be completed. Please start signing in again in the same browser you started from (sign-in also has to be restarted after 30 minutes).',
+    'auth.error.close': 'Close',
 
     // --- Alerts / confirms ---
     'confirm.post': 'Post "{{title}}" to Bluesky?',
@@ -505,6 +514,7 @@ const translations: Record<Locale, Record<string, string>> = {
     'settings.copy.hint.declined': 'The copy is stopped. Plays already copied stay.',
     'settings.copy.hint.failed': 'The copy could not continue. Resume it, or sign in again, to pick up where it left off.',
     'settings.copy.reason': 'Reason: {{reason}}',
+    'settings.copy.copiedSoFar': '{{count}} copied',
     'settings.copy.start': 'Start copying',
     'settings.copy.resume': 'Resume copying',
     'settings.copy.decline': 'Stop copying',
@@ -542,11 +552,13 @@ const translations: Record<Locale, Record<string, string>> = {
     'settings.error.network': 'Network error occurred',
     'settings.error.save': 'Failed to save',
     'settings.error.DB_SAVE_FAILED': 'Failed to save data. Please try again later.',
+    'settings.error.PDS_SAVE_FAILED': 'Failed to save the setting to your PDS. Please try again later.',
     'settings.noauth': 'Not signed in.',
     'settings.gotologin': 'Go to Login',
     'settings.privacy.title': 'Privacy',
-    'settings.privacy.description': 'Configure visibility in recommendations, realtime, and live feeds.',
+    'settings.privacy.description': 'Configure visibility in realtime and live feeds, and in other services that support this setting, such as Nagi. The setting is saved to your PDS as a record anyone can read.',
     'settings.privacy.hide.toggle': 'Hide my listening history from feeds and live',
+    'settings.privacy.hide.unavailable': 'The current setting could not be loaded. Please reload the page later.',
     'settings.privacy.save': 'Save',
     'settings.privacy.saving': 'Saving...',
     'settings.privacy.saved': 'Saved',
@@ -584,7 +596,7 @@ const translations: Record<Locale, Record<string, string>> = {
     'profile.mute.button': 'Mute User',
     'profile.unmute.button': 'Unmute',
     'profile.mute.confirm.title': 'Mute this user?',
-    'profile.mute.confirm.body': "Muting {{name}} will hide them from Recommend, Everyone's now-playing, Live, and Mix.",
+    'profile.mute.confirm.body': "Muting {{name}} will hide them from Everyone's now-playing, Live, and Mix.",
     'profile.mute.confirm.ok': 'Mute',
     'profile.mute.confirm.cancel': 'Cancel',
     'profile.mute.failed': 'Failed to mute user.',
@@ -630,6 +642,8 @@ const translations: Record<Locale, Record<string, string>> = {
     'track.post.bsky': 'Post to Bluesky',
     'track.add.playlist': 'Add to Playlist',
     'track.processing': 'Processing...',
+    'track.sheet.close': 'Close',
+    'track.react': 'React',
 
     // --- PlaylistCard ---
     'playlist.tracks': '{{count}} tracks',

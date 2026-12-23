@@ -34,6 +34,8 @@
     | undefined = undefined;
 
   export let initialReactions: ReactionGroup[] = [];
+  // Show the palette as a row of buttons instead of behind the "+" popover.
+  export let inlinePicker = false;
 
   const dispatch = createEventDispatcher();
 
@@ -279,8 +281,10 @@
   const handleAddReaction = handleToggleReaction;
 </script>
 
+{#if !inlinePicker || reactions.length > 0 || loadingReactions}
 <div class="flex flex-wrap items-center gap-2 min-h-[2rem]">
   <!-- Add Button -->
+  {#if !inlinePicker}
   <div class="relative">
     <button
       on:click={() => (showPicker = !showPicker)}
@@ -311,6 +315,7 @@
       </div>
     {/if}
   </div>
+  {/if}
 
   {#if loadingReactions && reactions.length === 0}
     <div class="flex items-center gap-2 text-xs text-gray-500">
@@ -333,7 +338,9 @@
 
         {#if hoveredEmoji === rx.emoji}
           <div
-            class="absolute bottom-full left-1/2 -translate-x-1/2 z-50 flex flex-col items-center pb-2 animate-fade-in"
+            class="absolute left-1/2 -translate-x-1/2 z-50 flex flex-col items-center animate-fade-in {inlinePicker
+              ? 'top-full pt-2'
+              : 'bottom-full pb-2'}"
           >
             <div
               class="w-48 bg-gray-900 border border-gray-700 rounded-lg shadow-xl p-2 flex flex-col gap-1"
@@ -369,10 +376,28 @@
         {/if}
       </button>
     {/each}
-  {:else}
+  {:else if !inlinePicker}
     <span class="text-xs text-gray-600 ml-1">No reactions yet</span>
   {/if}
 </div>
+{/if}
+
+{#if inlinePicker}
+  <div class="flex flex-wrap gap-1" role="group" aria-label="Add Reaction">
+    {#each popularEmojis as emoji}
+      {@const mine = reactions.some((r) => r.emoji === emoji && r.users.some((u) => u.did === $userProfile?.did))}
+      <button
+        on:click={() => handleToggleReaction(emoji)}
+        class="text-xl w-10 h-10 rounded-lg transition-colors active:scale-90 {mine
+          ? 'bg-green-500/20 ring-1 ring-green-500/60'
+          : 'hover:bg-white/10'}"
+        aria-pressed={mine}
+      >
+        {emoji}
+      </button>
+    {/each}
+  </div>
+{/if}
 
 <style>
   .animate-fade-in {

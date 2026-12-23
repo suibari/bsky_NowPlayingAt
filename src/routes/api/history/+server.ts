@@ -1,7 +1,7 @@
 import { json, error } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { Agent } from '@atproto/api';
-import { getDid } from '$lib/server/session';
+import { getSessionDid } from '$lib/server/session';
 import { createSessionOAuthClient, restoreOAuthSession } from '$lib/server/oauth';
 import { createPlay, deletePlay, PlayDeleteError } from '$lib/server/plays';
 import { NSID_LEGACY_HISTORY } from '$shared/plays';
@@ -9,7 +9,7 @@ import { NSID_LEGACY_HISTORY } from '$shared/plays';
 // Manual record from search: a teal play plus a share holding the links,
 // artwork, comment and (when posted) the Bluesky post.
 export const POST: RequestHandler = async (event) => {
-  const did = getDid(event);
+  const did = await getSessionDid(event);
   if (!did) throw error(401, 'Unauthorized');
 
   const { imgBlob, ...track } = await event.request.json();
@@ -50,7 +50,7 @@ export const POST: RequestHandler = async (event) => {
 
 // Body: { uri } for any play (teal or legacy), or the old { rkey } for legacy history.
 export const DELETE: RequestHandler = async (event) => {
-  const did = getDid(event);
+  const did = await getSessionDid(event);
   if (!did) throw error(401, 'Unauthorized');
 
   const body = await event.request.json();

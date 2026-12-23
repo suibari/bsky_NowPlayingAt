@@ -6,8 +6,23 @@
 	import { agent, userProfile, authState, needsReauth } from "$lib/stores";
 	import ReauthPrompt from "$lib/components/ReauthPrompt.svelte";
 	import { Agent } from "@atproto/api";
+	import { t } from "$lib/i18n";
+	import { replaceState } from "$app/navigation";
 
 	let mounted = false;
+
+	// Set when /oauth/callback sends the browser back with ?auth_error=<code>.
+	let authError: string | null = null;
+	const AUTH_ERRORS: Record<string, string> = { restart: "auth.error.restart" };
+
+	function readAuthError() {
+		const url = new URL(window.location.href);
+		const code = url.searchParams.get("auth_error");
+		if (code === null) return;
+		authError = AUTH_ERRORS[code] ?? AUTH_ERRORS.restart;
+		url.searchParams.delete("auth_error");
+		replaceState(url.pathname + url.search + url.hash, {});
+	}
 
 	// Any API answering 403 REAUTH_REQUIRED (a write with a pre-teal grant)
 	// raises the re-sign-in prompt, whichever component made the call.
@@ -27,6 +42,7 @@
 	onMount(async () => {
 		mounted = true;
 		watchReauth();
+		readAuthError();
 
 		try {
 			// Check session via server-side cookie
@@ -56,6 +72,13 @@
 		}
 	});
 </script>
+
+{#if authError}
+	<div role="alert" class="fixed inset-x-0 top-0 z-50 flex items-start gap-3 bg-red-900/95 px-4 py-3 text-sm text-white shadow-lg">
+		<p class="flex-1">{$t(authError)}</p>
+		<button class="shrink-0 underline" on:click={() => (authError = null)}>{$t("auth.error.close")}</button>
+	</div>
+{/if}
 
 {#if $needsReauth && $userProfile}
 	<ReauthPrompt handle={$userProfile.handle} />

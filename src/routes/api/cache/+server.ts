@@ -1,11 +1,9 @@
 import { json } from '@sveltejs/kit';
 import { env } from '$env/dynamic/private';
+import { hasServiceAuthorization } from '$lib/server/serviceAuth';
 
 export async function PUT(event) {
-    const authHeader = event.request.headers.get('authorization');
-    const secret = env.NOWPLAYINGAT_SHARED_SECRET;
-
-    if (!secret || authHeader !== `Bearer ${secret}`) {
+    if (!hasServiceAuthorization(event.request, env.NOWPLAYINGAT_SHARED_SECRET)) {
         return json({ error: 'Unauthorized' }, { status: 401 });
     }
 

@@ -107,37 +107,112 @@ async function catalogArtwork(q: ArtworkQuery): Promise<CatalogResult> {
   return { unreachable: answered < started };
 }
 
+// Cloudflare Workers' free plan allows 50 subrequests per invocation, and every
+// hop of a followed redirect counts. Cover Art Archive answers 307 to
+// archive.org, which redirects again to a storage node, so a followed lookup
+// costs three. Its redirects are read, not followed: one subrequest each.
+//
+// The MusicBrainz release list has no bound (a song on many compilations lists
+// dozens), so only the first releases are tried: thumbnails first, then the
+// original image of a few. See artwork.test.ts for the worst-case count.
+/** Releases from the MusicBrainz search tried for a front-500 thumbnail. */
+export const MB_THUMB_TRIES = 12;
+/** Of those, releases tried for the original front image after no thumbnail was found. */
+export const MB_ORIGINAL_TRIES = 4;
+
+// The original may be a PDF booklet; only images can be shown or attached.
+const IMAGE_EXT_RE = /\.(jpe?g|png|gif|webp)$/i;
+
+/** Cover Art Archive front image of a release or release group, if it has one. */
+async function caaFront(
+  kind: 'release' | 'release-group',
+  mbid: string,
+  size: 'front-500' | 'front' = 'front-500',
+): Promise<string | undefined> {
+  // CAA answers 307 to the image on archive.org, or 404 when there is no front cover.
+  const res = await fetch(`https://coverartarchive.org/${kind}/${mbid}/${size}`, {
+    redirect: 'manual',
+    signal: AbortSignal.timeout(SEARCH_TIMEOUT_MS),
+  });
+  const location = res.headers.get('location');
+  if (!(res.status >= 300 && res.status < 400 && location)) return undefined;
+  if (size === 'front' && !IMAGE_EXT_RE.test(location.split(/[?#]/)[0])) return undefined;
+  return location;
+}
+
+/** First front cover among the releases, thumbnails first. Never more than MB_THUMB_TRIES + MB_ORIGINAL_TRIES requests. */
+async function releasesArtwork(releaseIds: string[]): Promise<string | undefined> {
+  for (const id of releaseIds.slice(0, MB_THUMB_TRIES)) {
+    const url = await caaFront('release', id, 'front-500');
+    if (url) return url;
+  }
+  for (const id of releaseIds.slice(0, MB_ORIGINAL_TRIES)) {
+    const url = await caaFront('release', id, 'front');
+    if (url) return url;
+  }
+  return undefined;
+}
+
+/** The release's own cover, else its release group's (another edition of the same record). */
+async function releaseGroupArtwork(releaseMbId: string): Promise<string | undefined> {
+  try {
+    const rel = await getJson(
+      `https://musicbrainz.org/ws/2/release/${releaseMbId}?fmt=json&inc=release-groups`,
+      { 'User-Agent': MB_UA },
+    );
+    const rg = rel?.['release-group']?.id;
+    return typeof rg === 'string' ? await caaFront('release-group', rg) : undefined;
+  } catch (e) {
+    console.warn('[artwork] release group lookup failed:', e);
+    return undefined;
+  }
+}
+
 /**
  * Resolve jacket image URL using a fallback chain.
- * Priority: iTunes / Deezer (matched on artist and title) → MusicBrainz + CAA → YouTube
+ * Priority: CAA by release MBID → iTunes / Deezer (matched on artist and title)
+ * → CAA by release group → MusicBrainz search + CAA → YouTube
  */
 export async function resolveArtworkUrl(
   artist: string,
   title: string,
   album: string | undefined,
+  releaseMbId?: string,
 ): Promise<ArtworkResult> {
+  // 0. The play names its exact release: its cover is the right one.
+  if (releaseMbId) {
+    try {
+      const url = await caaFront('release', releaseMbId);
+      if (url) return { artworkUrl: url };
+    } catch (e) {
+      console.warn('[artwork] Cover Art Archive fetch failed:', e);
+    }
+  }
+
   // 1. Catalog search, only accepting results that match the song
   const catalog = await catalogArtwork({ artist, title, album });
   if (catalog.imageUrl) return { artworkUrl: catalog.imageUrl };
+
+  // 1b. Another edition of the named release may have a cover.
+  if (releaseMbId) {
+    const url = await releaseGroupArtwork(releaseMbId);
+    if (url) return { artworkUrl: url };
+  }
 
   // 2. MusicBrainz recording search → Cover Art Archive
   try {
     const mbQuery = encodeURIComponent(`recording:"${title}" AND artist:"${artist}"`);
     const mbRes = await fetch(
       `https://musicbrainz.org/ws/2/recording/?query=${mbQuery}&fmt=json&limit=1&inc=releases`,
-      { headers: { 'User-Agent': MB_UA } },
+      { headers: { 'User-Agent': MB_UA }, signal: AbortSignal.timeout(SEARCH_TIMEOUT_MS) },
     );
     if (mbRes.ok) {
       const mbData = await mbRes.json();
-      const releases: Array<{ id: string }> = mbData?.recordings?.[0]?.releases ?? [];
-      for (const release of releases) {
-        for (const variant of ['front-500', 'front'] as const) {
-          const caaRes = await fetch(`https://coverartarchive.org/release/${release.id}/${variant}`);
-          if (caaRes.ok && caaRes.headers.get('content-type')?.startsWith('image/')) {
-            return { artworkUrl: caaRes.url };
-          }
-        }
-      }
+      const releases: Array<{ id?: unknown }> = mbData?.recordings?.[0]?.releases ?? [];
+      const url = await releasesArtwork(
+        releases.map((r) => r?.id).filter((id): id is string => typeof id === 'string'),
+      );
+      if (url) return { artworkUrl: url };
     }
   } catch (e) {
     console.warn('[artwork] MusicBrainz fetch failed:', e);
