@@ -1,23 +1,11 @@
 import type { Handle } from '@sveltejs/kit';
-import { env } from '$env/dynamic/private';
-import { SESSION_COOKIE, LEGACY_DID_COOKIE } from '$lib/server/session';
-import { verifySession } from '$lib/server/sessionToken';
+import { upgradeLegacySession } from '$lib/server/session';
 
-let warnedNoSecret = false;
-
-// Resolve the signed-in DID once per request. Routes read it through
-// getDid(event), which only trusts event.locals.did.
+// Only cookie housekeeping happens here: the old unsigned `did` cookie is
+// deleted and a v1 signed session cookie is moved to a v2 browser session.
+// Routes resolve the signed-in DID themselves with `await getSessionDid(event)`,
+// which looks the session up at most once per request.
 export const handle: Handle = async ({ event, resolve }) => {
-  const secret = env.SESSION_SECRET ?? '';
-  if (!secret && !warnedNoSecret) {
-    console.error('[session] SESSION_SECRET is not set: every request is treated as signed out');
-    warnedNoSecret = true;
-  }
-  event.locals.did = await verifySession(event.cookies.get(SESSION_COOKIE), secret, Math.floor(Date.now() / 1000));
-
-  // The old unsigned cookie is never trusted; drop it so it stops being sent.
-  if (event.cookies.get(LEGACY_DID_COOKIE) !== undefined) {
-    event.cookies.delete(LEGACY_DID_COOKIE, { path: '/' });
-  }
+  await upgradeLegacySession(event);
   return resolve(event);
 };

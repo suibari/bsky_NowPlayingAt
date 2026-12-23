@@ -2,6 +2,7 @@ import { get } from 'svelte/store';
 import { userProfile } from '$lib/stores';
 import { publicAgent, getPdsEndpoint } from '$lib/atproto';
 import { getBacklinks } from '$lib/constellation';
+import { followedAmong } from '$lib/followeeFeed';
 import type { Track as MusicTrack } from '$lib/music';
 import { type HistoryRecord, type PlaylistRecord, type ReactionRecord, type Track as SchemaTrack, type ConstellationRecord } from '$lib/schema';
 import type { AppBskyFeedPost, BlobRef } from '@atproto/api';
@@ -276,79 +277,18 @@ export async function ensureConfig() {
 const HUB_DID = 'did:plc:uixgxpiqf4i63p6rgpu7ytmx';
 const HUB_REF = `at://${HUB_DID}/app.bsky.actor.profile/self`;
 
-// Process slow per-user PDS fetches in batches so callers can render progressively.
-const TIMELINE_BATCH_SIZE = 25;
+// --- FOLLOWEES ---
 
-// --- FOLLOWEES FEED (おすすめ) ---
+const RELATIONSHIPS_TIMEOUT_MS = 5000;
 
-/**
- * Build the "Recommend" feed: history records played by the people the given
- * user follows, returned in random order. Item shape matches the discovery
- * timeline `history` items so they can be rendered with ActivityCard.
- */
-export async function getFolloweesFeed(did: string) {
-  // 1. Collect followees (with their profiles) up to a reasonable cap.
-  const follows: any[] = [];
-  let cursor: string | undefined = undefined;
-  for (let page = 0; page < 3; page++) {
-    const res = await publicAgent.app.bsky.graph.getFollows({ actor: did, limit: 100, cursor });
-    follows.push(...res.data.follows);
-    cursor = res.data.cursor;
-    if (!cursor) break;
-  }
-
-  if (follows.length === 0) return [];
-
-  const profilesByDid = new Map<string, any>();
-  follows.forEach((f) => profilesByDid.set(f.did, f));
-  const followeeDids = Array.from(profilesByDid.keys());
-
-  const followeeDidsSet = new Set(followeeDids);
-
-  // 2. Try to use the cached global timeline to filter followee records.
-  try {
-    const cacheRes = await fetch('/api/timeline');
-    if (cacheRes.ok) {
-      const { data } = await cacheRes.json();
-      if (data && Array.isArray(data) && data.length > 0) {
-        const cachedItems = data.filter((item: any) =>
-          item.author && item.author.did && followeeDidsSet.has(item.author.did) && item.type === 'history'
-        );
-        if (cachedItems.length > 0) {
-          return cachedItems.sort(() => Math.random() - 0.5);
-        }
-      }
-    }
-  } catch (e) {
-    console.warn("Failed to load timeline cache for followees feed", e);
-  }
-
-  // 3. Fallback: Fetch each followee's recent history in batches.
-  const items: any[] = [];
-  for (let i = 0; i < followeeDids.length; i += TIMELINE_BATCH_SIZE) {
-    const batch = followeeDids.slice(i, i + TIMELINE_BATCH_SIZE);
-    await Promise.all(batch.map(async (followeeDid) => {
-      try {
-        const { records } = await getHistory(followeeDid);
-        const author = profilesByDid.get(followeeDid) || { did: followeeDid, handle: 'unknown' };
-        records.forEach((r) => {
-          items.push({
-            type: 'history',
-            author,
-            record: r.value,
-            uri: r.uri,
-            cid: r.cid,
-            indexedAt: (r.value as any).postedAt || (r.value as any).createdAt,
-          });
-        });
-      } catch (e) {
-        console.warn(`Failed to fetch history for ${followeeDid}`, e);
-      }
-    }));
-  }
-
-  // 4. Random order.
-  return items.sort(() => Math.random() - 0.5);
+/** Which of `dids` the viewer follows on Bluesky. Throws when Bluesky cannot answer. */
+export function getFollowedAmong(viewer: string, dids: Iterable<string>): Promise<Set<string>> {
+  return followedAmong(
+    (params) =>
+      publicAgent.app.bsky.graph.getRelationships(params, { signal: AbortSignal.timeout(RELATIONSHIPS_TIMEOUT_MS) }),
+    viewer,
+    dids,
+  );
 }
 
 // --- HYDRATION ---

@@ -56,6 +56,9 @@
       <span class="text-sm font-semibold text-white">{$t(`settings.copy.status.${view.status}`)}</span>
       {#if view.total != null}
         <span class="text-sm text-gray-400 tabular-nums">{view.copied.toLocaleString()} / {view.total.toLocaleString()}</span>
+      {:else if view.copied > 0}
+        <!-- The total is known only when the copy finishes (rows started before that show copied / total). -->
+        <span class="text-sm text-gray-400 tabular-nums">{$t("settings.copy.copiedSoFar", { count: view.copied.toLocaleString() })}</span>
       {/if}
     </div>
     {#if view.total}
