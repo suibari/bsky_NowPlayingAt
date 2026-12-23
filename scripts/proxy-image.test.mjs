@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { GET } from '../src/routes/api/proxy-image/+server.ts';
+import { fetchArtworkImage } from '../src/lib/server/artworkImage.ts';
 
 const mbid = '01234567-89ab-cdef-0123-456789abcdef';
 const archiveFile = `mbid-${mbid}/mbid-${mbid}-123_thumb500.jpg`;
@@ -13,9 +13,7 @@ const maxImageBytes = 5 * 1024 * 1024;
 const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jEL8AAAAASUVORK5CYII=', 'base64');
 
 function requestImage(target) {
-    const url = new URL('https://nowplaying.example.invalid/api/proxy-image');
-    if (target !== undefined) url.searchParams.set('url', target);
-    return GET({ url });
+    return fetchArtworkImage(target ?? null);
 }
 
 function imageResponse(body = png, headers = { 'Content-Type': 'image/png' }) {
