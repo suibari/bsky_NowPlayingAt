@@ -1,7 +1,7 @@
 import { json, error } from '@sveltejs/kit';
 import type { RequestEvent, RequestHandler } from './$types';
 import { Agent } from '@atproto/api';
-import { getDid } from '$lib/server/session';
+import { getSessionDid } from '$lib/server/session';
 import { createSessionOAuthClient, restoreOAuthSession } from '$lib/server/oauth';
 
 const NSID_PLAYLIST = 'com.suibari.nowplayingat.playlist';
@@ -14,7 +14,7 @@ async function getAgent(did: string, event: RequestEvent) {
 
 // POST: create playlist
 export const POST: RequestHandler = async (event) => {
-  const did = getDid(event);
+  const did = await getSessionDid(event);
   if (!did) throw error(401, 'Unauthorized');
 
   const { name, tracks } = await event.request.json();
@@ -35,7 +35,7 @@ export const POST: RequestHandler = async (event) => {
 
 // PUT: update playlist (add track or reorder)
 export const PUT: RequestHandler = async (event) => {
-  const did = getDid(event);
+  const did = await getSessionDid(event);
   if (!did) throw error(401, 'Unauthorized');
 
   const { rkey, record } = await event.request.json();
@@ -52,7 +52,7 @@ export const PUT: RequestHandler = async (event) => {
 
 // DELETE: delete playlist
 export const DELETE: RequestHandler = async (event) => {
-  const did = getDid(event);
+  const did = await getSessionDid(event);
   if (!did) throw error(401, 'Unauthorized');
 
   const { rkey } = await event.request.json();

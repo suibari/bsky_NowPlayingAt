@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import {
   applyShares,
   artworkUrlFor,
+  bareMbId,
   buildClientAgent,
   buildPlayRecord,
   buildShareRecord,
@@ -274,6 +275,29 @@ describe('artworkUrlFor', () => {
     expect(artworkUrlFor({ artist: 'A&B', track: '夜', album: 'X' })).toBe('/api/artwork?artist=A%26B&title=%E5%A4%9C&album=X&v=3');
     expect(artworkUrlFor({ artist: 'A', track: 'T', album: '' })).toBe('/api/artwork?artist=A&title=T&v=3');
     expect(artworkUrlFor({ artist: '', track: 'T', album: '' })).toBe('');
+  });
+
+  test('passes the release MBID so the resolver can ask the Cover Art Archive', () => {
+    const id = 'e33be891-bc35-4b33-83f0-6e27f2a9d14f';
+    expect(artworkUrlFor({ artist: 'A', track: 'T', album: '', releaseMbId: id })).toBe(
+      `/api/artwork?artist=A&title=T&release=${id}&v=3`,
+    );
+  });
+});
+
+describe('bareMbId', () => {
+  test('accepts bare and "mbid:"-prefixed UUIDs, rejects anything else', () => {
+    const id = 'e33be891-bc35-4b33-83f0-6e27f2a9d14f';
+    expect(bareMbId(id)).toBe(id);
+    expect(bareMbId(`mbid:${id.toUpperCase()}`)).toBe(id);
+    expect(bareMbId('mbid:not-a-uuid')).toBeUndefined();
+    expect(bareMbId(undefined)).toBeUndefined();
+  });
+
+  test('fromTealPlay keeps the release MBID', () => {
+    const id = 'e33be891-bc35-4b33-83f0-6e27f2a9d14f';
+    const p = fromTealPlay(teal(T0, { trackName: 'T', artists: [{ artistName: 'A' }], releaseMbId: `mbid:${id}` }));
+    expect(p.releaseMbId).toBe(id);
   });
 });
 
