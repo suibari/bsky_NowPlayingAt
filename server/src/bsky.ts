@@ -10,9 +10,19 @@ import type { ArtistIndex as SharedArtistIndex, UserStatsIndex as SharedUserStat
 import { artworkUrlFor, isNowPlayingAtPlay, listPlays, type ListFn, type RawRecord } from '../../shared/plays.js';
 import { fillGenres, getGenreCache, pickArtistsToFill } from './genres.js';
 import { readRecordedHide } from '../../shared/hideSetting.js';
+import { guardedFetch } from '../../shared/guardedFetch.js';
 import { genreSource } from './genreSource.js';
 import { normalizeGenres } from './ollama.js';
 
+
+/**
+ * An agent for a user's PDS. `pds` comes from getPdsEndpoint (a checked
+ * origin); requests go through the guarded fetch (timeout, no redirects,
+ * capped response size).
+ */
+function pdsAgentFor(pds: string): Agent {
+  return new Agent({ service: pds, fetch: guardedFetch });
+}
 
 /** listRecords against a user's PDS, shaped for shared/plays. */
 function pdsListFn(pdsAgent: Agent, did: string): ListFn {
@@ -29,7 +39,7 @@ function pdsListFn(pdsAgent: Agent, did: string): ListFn {
  */
 async function isHiddenFromFeed(pds: string, did: string, savedHidden: ReadonlySet<string>): Promise<boolean> {
   try {
-    return (await readRecordedHide(pds, did)) ?? savedHidden.has(did);
+    return (await readRecordedHide(pds, did, guardedFetch)) ?? savedHidden.has(did);
   } catch (e) {
     console.warn(`Failed to read the hide setting of ${did}`, e);
     return true;
@@ -42,7 +52,7 @@ export async function getPlaylist(did: string, rkey: string) {
   const pds = await getPdsEndpoint(did);
   if (!pds) throw new Error("PDS not found");
 
-  const pdsAgent = new Agent({ service: pds });
+  const pdsAgent = pdsAgentFor(pds);
   const res = await pdsAgent.com.atproto.repo.getRecord({
     repo: did,
     collection: NSID_PLAYLIST,
@@ -179,7 +189,7 @@ export async function scanAllHistory(): Promise<ScanResult> {
       const pds = await getPdsEndpoint(did);
       if (!pds) return;
       const hidden = await isHiddenFromFeed(pds, did, savedHidden);
-      const pdsAgent = new Agent({ service: pds });
+      const pdsAgent = pdsAgentFor(pds);
 
       const u: UserAcc = {
         total: 0,
@@ -633,7 +643,7 @@ export async function getHotContent() {
         if (!hidden) timelineItems.push(item);
       };
 
-      const pdsAgent = new Agent({ service: pds });
+      const pdsAgent = pdsAgentFor(pds);
       try {
         let cursor: string | undefined = undefined;
         let keepFetching = true;
