@@ -97,3 +97,21 @@ describe('genreSource', { timeout: 30_000 }, () => {
     await expect(genreSource('Radiohead')).rejects.toThrow('503');
   });
 });
+
+describe('genreSource redirects', () => {
+  test('Discogs (token in Authorization) refuses a redirect; MusicBrainz still follows', async () => {
+    process.env.DISCOGS_TOKEN = 'test';
+    const inits = new Map<string, RequestInit | undefined>();
+    vi.stubGlobal('fetch', vi.fn(async (input: string, init?: RequestInit) => {
+      const url = new URL(input);
+      inits.set(url.host, init);
+      if (url.host === 'api.discogs.com') {
+        return new Response(null, { status: 302, headers: { location: 'https://elsewhere.example/' } });
+      }
+      return Response.json(url.pathname === '/ws/2/artist' ? { artists: [] } : {});
+    }));
+    await expect(genreSource('Unknown Act')).rejects.toThrow('redirect refused');
+    expect(inits.get('musicbrainz.org')?.redirect).toBe('follow');
+    expect(inits.get('api.discogs.com')?.redirect).toBe('manual');
+  });
+});

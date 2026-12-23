@@ -18,7 +18,7 @@ vi.mock('$lib/server/db', () => ({
 }));
 vi.mock('$lib/server/oauth', () => ({ createSessionOAuthClient: vi.fn(), restoreOAuthSession: vi.fn() }));
 vi.mock('$lib/server/configRecord', () => ({ configRepo: vi.fn(), writeHide: vi.fn() }));
-vi.mock('$lib/atproto', () => ({ publicAgent: { getProfile: vi.fn() } }));
+vi.mock('$lib/server/publicAgent', () => ({ publicAgent: { getProfile: vi.fn() } }));
 
 const register = await import('../../routes/api/register/+server');
 const scrobbleToken = await import('../../routes/api/scrobble-token/+server');

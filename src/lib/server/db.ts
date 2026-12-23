@@ -1,5 +1,6 @@
 // PostgREST access for nowplayingat schema tables (behind Cloudflare Access)
 import { env } from '$env/dynamic/private';
+import { createGuardedFetch } from '$shared/guardedFetch';
 
 const cfHeaders = () => ({
   'CF-Access-Client-Id': env.CF_CLIENT_ID,
@@ -18,8 +19,18 @@ const writeHeaders = () => ({
   'Content-Profile': 'nowplayingat',
 });
 
+// Requests carry the Cloudflare Access service token, so redirects are refused
+// (with redirect: 'manual' and a status check, since Workers has no
+// redirect: 'error'). A redirect (for example to the Access login page) fails
+// here like any other bad answer instead of being followed. A stalled
+// database times out. Every query reads one row by key, so answers are a few
+// KB (an OAuth session is the largest); the default 16 MiB cap never touches
+// them.
+const DB_TIMEOUT_MS = 15_000;
+const dbFetch = createGuardedFetch({ timeoutMs: DB_TIMEOUT_MS });
+
 async function pgFetch(url: string, init: RequestInit): Promise<Response> {
-  const res = await fetch(url, init);
+  const res = await dbFetch(url, init);
   if (!res.ok) {
     const body = await res.text().catch(() => '');
     throw new Error(`PostgREST ${init.method ?? 'GET'} ${url} → ${res.status}: ${body}`);

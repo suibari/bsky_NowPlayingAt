@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { RequestEvent } from '@sveltejs/kit';
 import { OAuthClient } from '@atproto/oauth-client';
 import { JoseKey } from '@atproto/jwk-jose';
-import { publicAgent } from '$lib/atproto';
+import { publicAgent } from '$lib/server/publicAgent';
 import { getSessionDid, OAUTH_FLOW_COOKIE, SESSION_COOKIE, LEGACY_DID_COOKIE } from './session';
 import { signSession } from './sessionToken';
 import { env } from '$env/dynamic/private';

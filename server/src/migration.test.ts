@@ -103,4 +103,23 @@ describe('MigrationScheduler', () => {
     await scheduler.tick();
     expect(fetch).toHaveBeenCalledTimes(1);
   });
+
+  it('the default fetch refuses a redirect (the secret is not sent on) and fails like a network error', async () => {
+    const queue = fakeQueue([{ did: 'did:plc:a', nextRunAt: 0 }]);
+    const global = vi.fn(async () => new Response(null, { status: 302, headers: { location: 'https://elsewhere.test/' } }));
+    vi.stubGlobal('fetch', global);
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      const scheduler = new MigrationScheduler('https://example.test', 'secret', {
+        claimDue: (l, ms) => queue.claimDue(l, ms),
+      });
+      await scheduler.tick();
+      expect(global).toHaveBeenCalledOnce();
+      expect((global.mock.calls[0] as unknown as [string, RequestInit])[1].redirect).toBe('manual');
+      expect(error).toHaveBeenCalledWith('[MIGRATION] did:plc:a: request failed:', expect.stringContaining('redirect refused'));
+      expect(queue.table[0].nextRunAt).toBe(CLAIM_LEASE_MS);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 });

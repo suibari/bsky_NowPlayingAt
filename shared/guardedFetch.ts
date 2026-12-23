@@ -2,6 +2,11 @@
 // (DID documents, PDS endpoints). It bounds how long a request may take, refuses
 // to follow redirects, and caps how much of the response is read.
 //
+// Fixed destinations (public APIs, our own Workers API, PostgREST) use it too,
+// so that a stalled or misbehaving service cannot hold the caller forever.
+// Requests that carry credentials keep refusing redirects; unauthenticated
+// requests to a fixed public API may opt into following them.
+//
 // Written against the WHATWG fetch API only, so it runs in Node, Workers and
 // browsers alike. Redirects are refused with `redirect: 'manual'` plus a status
 // check rather than `redirect: 'error'`, which Workers does not support.
@@ -26,6 +31,11 @@ export interface GuardedFetchOptions {
   timeoutMs?: number;
   /** Largest response body read, in bytes. */
   maxBytes?: number;
+  /**
+   * Follow redirects instead of refusing them. Only for unauthenticated
+   * requests to fixed destinations: credentials would go to the new host.
+   */
+  followRedirects?: boolean;
   /** Underlying fetch; defaults to the global one, looked up on each call. */
   fetch?: typeof fetch;
 }
@@ -72,6 +82,7 @@ async function readCapped(res: Response, maxBytes: number): Promise<Uint8Array<A
 export function createGuardedFetch(options: GuardedFetchOptions = {}): typeof fetch {
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   const maxBytes = options.maxBytes ?? DEFAULT_MAX_RESPONSE_BYTES;
+  const follow = options.followRedirects ?? false;
 
   const guarded = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
     const fetchImpl = options.fetch ?? globalThis.fetch;
@@ -88,9 +99,13 @@ export function createGuardedFetch(options: GuardedFetchOptions = {}): typeof fe
     else callerSignal?.addEventListener('abort', onCallerAbort, { once: true });
 
     try {
-      const res = await fetchImpl(input, { ...init, redirect: 'manual', signal: controller.signal });
+      const res = await fetchImpl(input, {
+        ...init,
+        redirect: follow ? 'follow' : 'manual',
+        signal: controller.signal,
+      });
 
-      if (isRedirect(res)) {
+      if (!follow && isRedirect(res)) {
         await res.body?.cancel().catch(() => {});
         throw new GuardedFetchError('redirect', `redirect refused (status ${res.status})`);
       }

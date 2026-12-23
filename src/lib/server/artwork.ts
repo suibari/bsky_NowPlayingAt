@@ -1,5 +1,6 @@
 import { env } from '$env/dynamic/private';
 import { bareTitle, leadArtist, pickArtwork, type ArtworkCandidate, type ArtworkQuery } from '$shared/artworkMatch';
+import { createGuardedFetch } from '$shared/guardedFetch';
 
 const MB_UA = 'NowPlayingAt/1.0 (https://nowplayingat.suibari.com)';
 
@@ -11,9 +12,25 @@ export interface ArtworkResult {
 }
 
 const SEARCH_TIMEOUT_MS = 8000;
+/**
+ * Search answers are tens of KB (a MusicBrainz recording with every release
+ * listed a few hundred); several run at once in a 128 MB Worker.
+ */
+const MAX_SEARCH_RESPONSE_BYTES = 4 * 1024 * 1024;
+
+// iTunes, Deezer and MusicBrainz are asked without credentials, so their
+// redirects (http → https, a moved endpoint) are still followed; the body cap
+// and the timeout cover the final answer. YouTube carries the API key, so its
+// redirects are refused.
+const catalogFetch = createGuardedFetch({
+  timeoutMs: SEARCH_TIMEOUT_MS,
+  maxBytes: MAX_SEARCH_RESPONSE_BYTES,
+  followRedirects: true,
+});
+const youtubeFetch = createGuardedFetch({ timeoutMs: SEARCH_TIMEOUT_MS, maxBytes: MAX_SEARCH_RESPONSE_BYTES });
 
 async function getJson(url: string, headers?: Record<string, string>): Promise<any> {
-  const res = await fetch(url, { headers, signal: AbortSignal.timeout(SEARCH_TIMEOUT_MS) });
+  const res = await catalogFetch(url, { headers });
   if (!res.ok) throw new Error(`${new URL(url).host} ${res.status}`);
   return res.json();
 }
@@ -131,6 +148,8 @@ async function caaFront(
     redirect: 'manual',
     signal: AbortSignal.timeout(SEARCH_TIMEOUT_MS),
   });
+  // Only the status and Location are used; the body is never read.
+  await res.body?.cancel().catch(() => {});
   const location = res.headers.get('location');
   if (!(res.status >= 300 && res.status < 400 && location)) return undefined;
   if (size === 'front' && !IMAGE_EXT_RE.test(location.split(/[?#]/)[0])) return undefined;
@@ -199,9 +218,9 @@ export async function resolveArtworkUrl(
   // 2. MusicBrainz recording search → Cover Art Archive
   try {
     const mbQuery = encodeURIComponent(`recording:"${title}" AND artist:"${artist}"`);
-    const mbRes = await fetch(
+    const mbRes = await catalogFetch(
       `https://musicbrainz.org/ws/2/recording/?query=${mbQuery}&fmt=json&limit=1&inc=releases`,
-      { headers: { 'User-Agent': MB_UA }, signal: AbortSignal.timeout(SEARCH_TIMEOUT_MS) },
+      { headers: { 'User-Agent': MB_UA } },
     );
     if (mbRes.ok) {
       const mbData = await mbRes.json();
@@ -219,7 +238,7 @@ export async function resolveArtworkUrl(
   if (env.YOUTUBE_API_KEY) {
     try {
       const ytQuery = encodeURIComponent(`${artist} ${title}`);
-      const ytRes = await fetch(
+      const ytRes = await youtubeFetch(
         `https://www.googleapis.com/youtube/v3/search?part=snippet&q=${ytQuery}&type=video&maxResults=1&key=${env.YOUTUBE_API_KEY}`
       );
       if (ytRes.ok) {

@@ -1,7 +1,7 @@
 import { json, error } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { getSessionDid } from '$lib/server/session';
-import { publicAgent } from '$lib/atproto';
+import { publicAgent } from '$lib/server/publicAgent';
 import { getOAuthSession } from '$lib/server/db';
 import { missingScopes } from '$shared/oauthScope';
 
