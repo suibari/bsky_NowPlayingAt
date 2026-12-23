@@ -4,7 +4,9 @@ import type { RequestHandler } from './$types';
 import { Agent } from '@atproto/api';
 import { getSessionDid } from '$lib/server/session';
 import { upsertSession, getSession, upsertHideFromFeed, getScrobbleToken } from '$lib/server/db';
-import { publicAgent, getPdsEndpoint } from '$lib/atproto';
+import { publicAgent } from '$lib/atproto';
+import { getPdsEndpoint } from '$shared/pdsEndpoint';
+import { guardedFetch } from '$shared/guardedFetch';
 import { configRepo, writeHide } from '$lib/server/configRecord';
 import { createSessionOAuthClient, restoreOAuthSession } from '$lib/server/oauth';
 import { readRecordedHide } from '$shared/hideSetting';
@@ -28,7 +30,7 @@ async function hasRecentOtherClientPlay(did: string, now = Date.now()): Promise<
     url.searchParams.set('collection', NSID_TEAL_PLAY);
     url.searchParams.set('limit', '100');
     if (cursor) url.searchParams.set('cursor', cursor);
-    const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
+    const res = await guardedFetch(url, { signal: AbortSignal.timeout(8000) });
     if (!res.ok) return false;
     const data = (await res.json()) as { records?: { value: TealPlayRecord }[]; cursor?: string };
     for (const r of data.records ?? []) {
@@ -47,7 +49,7 @@ async function hasRecentOtherClientPlay(did: string, now = Date.now()): Promise<
 async function currentHide(did: string, saved: boolean | undefined): Promise<boolean> {
   const pds = await getPdsEndpoint(did);
   if (!pds) throw new Error('PDS not found');
-  return (await readRecordedHide(pds, did)) ?? saved ?? false;
+  return (await readRecordedHide(pds, did, guardedFetch)) ?? saved ?? false;
 }
 
 /**

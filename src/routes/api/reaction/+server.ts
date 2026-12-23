@@ -3,7 +3,8 @@ import type { RequestHandler } from './$types';
 import { Agent } from '@atproto/api';
 import { getSessionDid } from '$lib/server/session';
 import { createSessionOAuthClient, restoreOAuthSession } from '$lib/server/oauth';
-import { getPdsEndpoint } from '$lib/atproto';
+import { getPdsEndpoint } from '$shared/pdsEndpoint';
+import { guardedFetch } from '$shared/guardedFetch';
 
 const NSID_REACTION = 'com.suibari.nowplayingat.reaction';
 
@@ -18,7 +19,9 @@ export const GET: RequestHandler = async (event) => {
   const pds = await getPdsEndpoint(did);
   if (!pds) return json(null);
 
-  const pdsAgent = new Agent({ service: pds });
+  // A checked origin; requests go through the guarded fetch (timeout, no
+  // redirects, capped response size).
+  const pdsAgent = new Agent({ service: pds, fetch: guardedFetch });
   const res = await pdsAgent.com.atproto.repo.listRecords({
     repo: did,
     collection: NSID_REACTION,
