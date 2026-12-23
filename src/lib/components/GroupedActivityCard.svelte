@@ -1,7 +1,7 @@
 <script lang="ts">
   import { createEventDispatcher } from "svelte";
-  import TrackActionPane from "$lib/components/TrackActionPane.svelte";
-  import { resolveArtworkUrl } from "$lib/artwork";
+  import TrackSheet from "$lib/components/TrackSheet.svelte";
+  import { resolveArtworkUrl, PLACEHOLDER_ART } from "$lib/artwork";
   import { songKey } from "$lib/bsky";
   import { t } from "$lib/i18n";
   import { userProfile } from "$lib/stores";
@@ -21,6 +21,11 @@
 
   function toggleExpand(index: number) {
     expandedIndex = expandedIndex === index ? null : index;
+  }
+
+  function onImgError(e: Event) {
+    const img = e.currentTarget as HTMLImageElement;
+    if (!img.src.endsWith(PLACEHOLDER_ART)) img.src = PLACEHOLDER_ART;
   }
 
   function playItem(item: any, e: MouseEvent) {
@@ -148,10 +153,11 @@
               aria-label={item.record.track}
             >
               <img
-                src={artworkUrl || "/placeholder_art.png"}
+                src={artworkUrl || PLACEHOLDER_ART}
                 alt={item.record.track}
-                class="w-full h-full object-cover"
+                class="w-full h-full object-cover bg-gray-800"
                 loading="lazy"
+                on:error={onImgError}
               />
               <div class="absolute inset-0 bg-black/0 group-hover/jacket:bg-black/25 transition-colors"></div>
             </button>
@@ -178,40 +184,21 @@
       </div>
     {/each}
   </div>
-
-  <!-- リアクションペイン（ジャケット選択時） -->
-  {#if selectedItem !== null && selectedTrack !== null}
-    <div class="mt-2 p-3 bg-gray-900 border border-gray-800 rounded-xl animate-fade-in flex flex-col gap-3">
-      <div>
-        <p class="font-semibold text-white text-sm truncate">{selectedItem.record.track}</p>
-        <p class="text-gray-400 text-xs truncate">
-          <a
-            href="/artist/{encodeURIComponent(selectedItem.record.artist)}"
-            class="hover:underline decoration-green-500 underline-offset-2"
-          >{selectedItem.record.artist}</a>
-        </p>
-      </div>
-      <TrackActionPane
-        subjectUri={reactionSubjectUri}
-        postUri={selectedItem.record.postUri}
-        track={selectedTrack}
-        initialReactions={[]}
-        {isProcessing}
-        on:nowPlaying={(e) =>
-          dispatch("nowPlaying", { ...e.detail, itemUri: selectedItem?.uri })}
-        on:reaction
-        on:addToPlaylist={(e) => dispatch("addToPlaylist", e.detail)}
-      />
-    </div>
-  {/if}
 </div>
 
-<style>
-  .animate-fade-in {
-    animation: fadeIn 0.15s ease-out forwards;
-  }
-  @keyframes fadeIn {
-    from { opacity: 0; transform: translateY(-4px); }
-    to   { opacity: 1; transform: translateY(0); }
-  }
-</style>
+<!-- リアクションシート（ジャケット選択時） -->
+{#if selectedTrack !== null}
+  <TrackSheet
+    open={true}
+    subjectUri={reactionSubjectUri}
+    postUri={selectedItem?.record.postUri}
+    track={selectedTrack}
+    initialReactions={[]}
+    {isProcessing}
+    on:close={() => (expandedIndex = null)}
+    on:nowPlaying={(e) =>
+      dispatch("nowPlaying", { ...e.detail, itemUri: selectedItem?.uri })}
+    on:reaction
+    on:addToPlaylist={(e) => dispatch("addToPlaylist", e.detail)}
+  />
+{/if}

@@ -22,7 +22,12 @@
   }
 
   async function logout() {
-    await signOut();
+    try {
+      await signOut();
+    } catch {
+      alert($t("settings.error.network"));
+      return;
+    }
     location.href = "/";
   }
 </script>

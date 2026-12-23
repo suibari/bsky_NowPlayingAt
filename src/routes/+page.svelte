@@ -7,9 +7,10 @@
     postToFeed,
     getPlaylists,
     addToPlaylist,
-    getFolloweesFeed,
+    getFollowedAmong,
     songKey,
   } from "$lib/bsky";
+  import { groupTimeline, liftFollowees } from "$lib/followeeFeed";
   import { searchTracks, type Track } from "$lib/music";
   import { resolveArtworkUrl } from "$lib/artwork";
   import { computeScore, computeTrackGenreScore, computeTrackArtistScore, type UserProfile } from "$lib/recommendation";
@@ -29,10 +30,7 @@
   import { swipe } from "$lib/actions/swipe";
   import { t } from "$lib/i18n";
 
-  // Default to the "everyone" tab so guests (no DID) see content immediately.
-  // Once auth resolves, switch to "recommend" unless the user already picked a tab.
-  let activeTab: "recommend" | "everyone" | "search" = "everyone";
-  let tabManuallySet = false;
+  let activeTab: "everyone" | "search" = "everyone";
   let showSignInModal = false;
   let everyoneTab: "realtime" | "tracks" | "playlists" | "users" = "realtime";
 
@@ -44,7 +42,6 @@
   }
 
   // Data State
-  let recommendFeed: any[] = [];
   let hotTracks: any[] = [];
   let hotPlaylists: any[] = [];
   let hotUsers: any[] = [];
@@ -52,12 +49,9 @@
 
   // Display limits ("load more" pagination so we don't render hundreds of nodes)
   const PAGE_SIZE = 20;
-  let recommendLimit = PAGE_SIZE;
   let hotLimit = PAGE_SIZE;
   let discoveryLimit = PAGE_SIZE;
 
-  let loadingRecommend = true;
-  let recommendLoaded = false;
   let loadingHot = true;
   $: loadingDiscovery = $timelineStore.loading;
   $: discoveryError = $timelineStore.error;
@@ -140,21 +134,7 @@
     };
   });
 
-  // Recommend feed needs the signed-in user's DID, which may not be ready at
-  // mount time — load it once the profile resolves.
-  $: if ($userProfile?.did && !recommendLoaded) {
-    recommendLoaded = true;
-    loadRecommendFeed($userProfile.did);
-  }
-
-  // Once auth confirms a signed-in user, default them to the recommend tab
-  // (unless they already switched tabs themselves).
-  $: if ($authState.isAuthenticated && !tabManuallySet) {
-    activeTab = "recommend";
-  }
-
-  function selectTab(tab: "recommend" | "everyone" | "search") {
-    tabManuallySet = true;
+  function selectTab(tab: "everyone" | "search") {
     activeTab = tab;
   }
 
@@ -165,7 +145,7 @@
   }
 
   function goHome() {
-    activeTab = $authState.isAuthenticated ? "recommend" : "everyone";
+    activeTab = "everyone";
     if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -186,17 +166,6 @@
       console.error("Failed to load hot cache", e);
     } finally {
       loadingHot = false;
-    }
-  }
-
-  async function loadRecommendFeed(did: string) {
-    loadingRecommend = true;
-    try {
-      recommendFeed = await getFolloweesFeed(did);
-    } catch (e) {
-      console.error("Failed to load recommend feed", e);
-    } finally {
-      loadingRecommend = false;
     }
   }
 
@@ -251,45 +220,43 @@
     );
   }
 
-  // 同一ユーザーの連続 history をグループ化（2件以上 → __group、10件以上は最新9件に絞る）
-  function groupDiscoveryTimeline(items: any[]): any[] {
-    const result: any[] = [];
-    let i = 0;
-    while (i < items.length) {
-      const item = items[i];
-      if (item.type !== "history") {
-        result.push(item);
-        i++;
-        continue;
-      }
-      let j = i;
-      while (
-        j < items.length &&
-        items[j].type === "history" &&
-        items[j].author.did === item.author.did
-      ) {
-        j++;
-      }
-      if (j - i >= 2) {
-        result.push({
-          type: "__group",
-          items: items.slice(i, j).slice(0, 9),
-          author: item.author,
-        });
-      } else {
-        result.push(item);
-      }
-      i = j;
+  // フォロー中の人。タイムラインに出ている人についてだけ Bluesky に尋ねる。
+  // null = まだ分からない（フォロー中の欄が後から割り込まないよう、その間は読み込み中にする）。
+  let followees: Set<string> | null = null;
+  let checkedAuthors = new Set<string>();
+  let checkingFollowees = false;
+
+  async function loadFollowees(viewer: string, items: any[]) {
+    const authors = new Set<string>(items.map((i) => i.author?.did).filter(Boolean));
+    if (checkingFollowees || (followees && [...authors].every((did) => checkedAuthors.has(did)))) return;
+    checkingFollowees = true;
+    try {
+      followees = await getFollowedAmong(viewer, authors);
+      checkedAuthors = authors;
+    } catch (e) {
+      // 分からなければ全員を時系列で出す。次のタイムライン更新で尋ね直す。
+      console.error("Failed to load followees", e);
+      followees ??= new Set();
+      checkedAuthors = new Set();
+    } finally {
+      checkingFollowees = false;
     }
-    return result;
   }
 
-  $: groupedDiscoveryTimeline = groupDiscoveryTimeline(discoveryTimeline);
+  $: if ($userProfile?.did && $timelineStore.data) loadFollowees($userProfile.did, $timelineStore.data);
 
-  // ミュートしたユーザーの投稿をおすすめから除外する。
-  $: visibleRecommendFeed = recommendFeed.filter(
-    (item) => !$mutedDidsStore.dids.has(item.author?.did)
-  );
+  $: waitingFollowees = !!$userProfile?.did && followees === null;
+  $: ({ following: followingCards, others: otherCards } = liftFollowees(
+    groupTimeline(discoveryTimeline),
+    followees ?? new Set<string>(),
+  ));
+  // フォロー中の人の再生が無ければ、見出しを付けずに1つの一覧で出す。
+  $: feedSections = followingCards.length
+    ? [
+        { id: "following", title: "everyone.following", cards: followingCards },
+        { id: "others", title: "everyone.others", cards: otherCards.slice(0, discoveryLimit) },
+      ].filter((section) => section.cards.length > 0)
+    : [{ id: "all", title: "", cards: otherCards.slice(0, discoveryLimit) }];
 
   // なうぷれミックス: 24時間以内の他ユーザー履歴のうち、おすすめ度が最も高い1曲を選ぶ。
   // フィードのバッジと完全に一致させるため getItemScore / myProfile をそのまま使う。
@@ -479,20 +446,11 @@
   // --- REACTION LOGIC ---
 
   function handleSwipeLeft() {
-    if (activeTab === "recommend") {
-      selectTab("everyone");
-    } else if (activeTab === "everyone") {
-      selectTab("search");
-    }
+    if (activeTab === "everyone") selectTab("search");
   }
 
   function handleSwipeRight() {
-    if (activeTab === "search") {
-      selectTab("everyone");
-    } else if (activeTab === "everyone" && $authState.isAuthenticated) {
-      // Guests have no recommend tab — keep them on "everyone".
-      selectTab("recommend");
-    }
+    if (activeTab === "search") selectTab("everyone");
   }
 </script>
 
@@ -573,17 +531,6 @@
     <!-- TABS -->
     <div class="flex justify-center mb-8">
       <div class="bg-gray-900 p-1 rounded-full flex gap-1 w-full sm:w-auto">
-        {#if $authState.isAuthenticated}
-          <button
-            on:click={() => selectTab("recommend")}
-            class="flex-1 sm:flex-none px-2 sm:px-6 py-2 rounded-full text-sm font-semibold whitespace-nowrap transition {activeTab ===
-            'recommend'
-              ? 'bg-green-500 text-black'
-              : 'text-gray-400 hover:text-white'}"
-          >
-            {$t('tab.recommend')}
-          </button>
-        {/if}
         <button
           on:click={() => selectTab("everyone")}
           class="flex-1 sm:flex-none px-2 sm:px-6 py-2 rounded-full text-sm font-semibold whitespace-nowrap transition {activeTab ===
@@ -611,50 +558,7 @@
       on:swipeRight={handleSwipeRight}
       class="min-h-[50vh] touch-pan-y"
     >
-      {#if activeTab === "recommend"}
-        <!-- RECOMMEND SECTION (followees' plays, randomized) -->
-        <div class="max-w-4xl mx-auto animate-fade-in pb-20">
-          {#if loadingRecommend}
-            <div class="text-center py-20 text-gray-500">
-              <Loader2
-                class="w-8 h-8 animate-spin mx-auto mb-4 text-green-500"
-              />
-              <p>{$t('recommend.loading')}</p>
-            </div>
-          {:else if visibleRecommendFeed.length > 0}
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
-              {#each visibleRecommendFeed.slice(0, recommendLimit) as item (item.uri ?? `${item.type}:${item.indexedAt}`)}
-                <ActivityCard
-                  {item}
-                  {processingItemUri}
-                  recommendScore={getItemScore(item)}
-                  on:nowPlaying={(e) => {
-                    processingItemUri = e.detail.itemUri ?? null;
-                    executeNowPlaying(e.detail.track, e.detail.postToBsky);
-                  }}
-                  on:addToPlaylist={(e) => openPlaylistModal(e.detail)}
-                  on:reaction={handleDiscoveryReaction}
-                />
-              {/each}
-            </div>
-            {#if visibleRecommendFeed.length > recommendLimit}
-              <div class="flex justify-center mt-8">
-                <button
-                  on:click={() => (recommendLimit += PAGE_SIZE)}
-                  class="px-6 py-2 rounded-full bg-gray-800 text-gray-300 text-sm font-semibold hover:bg-gray-700 transition-colors"
-                >
-                  {$t('hot.loadmore')}
-                </button>
-              </div>
-            {/if}
-          {:else}
-            <div class="text-center py-20 text-gray-500">
-              <Music size={48} class="mx-auto mb-4 opacity-30" />
-              <p>{$t('recommend.empty')}</p>
-            </div>
-          {/if}
-        </div>
-      {:else if activeTab === "search"}
+      {#if activeTab === "search"}
         <!-- Search Section -->
         <div class="mb-10 max-w-3xl mx-auto animate-fade-in">
           <div class="relative group">
@@ -784,7 +688,7 @@
 
           {#if everyoneTab === "realtime"}
             <!-- REALTIME (= former everyone's nowplaying timeline) -->
-            {#if loadingDiscovery}
+            {#if loadingDiscovery || ($timelineStore.data && waitingFollowees)}
               <div class="text-center py-20 text-gray-500">
                 <Loader2
                   class="w-8 h-8 animate-spin mx-auto mb-4 text-green-500"
@@ -795,37 +699,44 @@
               <div class="text-center py-20 text-gray-500">
                 <p>{$t('discovery.error')}</p>
               </div>
-            {:else if groupedDiscoveryTimeline.length > 0}
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
-                {#each groupedDiscoveryTimeline.slice(0, discoveryLimit) as item (item.type === "__group" ? `group:${item.items[0].uri ?? item.items[0].indexedAt}` : (item.uri ?? `${item.type}:${item.indexedAt}`))}
-                  {#if item.type === "__group"}
-                    <GroupedActivityCard
-                      items={item.items}
-                      {processingItemUri}
-                      recommendScores={item.items.map((it: any) => getItemScore(it))}
-                      on:nowPlaying={(e) => {
-                        processingItemUri = e.detail.itemUri ?? null;
-                        executeNowPlaying(e.detail.track, e.detail.postToBsky);
-                      }}
-                      on:addToPlaylist={(e) => openPlaylistModal(e.detail)}
-                      on:reaction={handleDiscoveryReaction}
-                    />
-                  {:else}
-                    <ActivityCard
-                      {item}
-                      {processingItemUri}
-                      recommendScore={getItemScore(item)}
-                      on:nowPlaying={(e) => {
-                        processingItemUri = e.detail.itemUri ?? null;
-                        executeNowPlaying(e.detail.track, e.detail.postToBsky);
-                      }}
-                      on:addToPlaylist={(e) => openPlaylistModal(e.detail)}
-                      on:reaction={handleDiscoveryReaction}
-                    />
+            {:else if followingCards.length + otherCards.length > 0}
+              {#each feedSections as section (section.id)}
+                <section class="mb-10 last:mb-0" aria-labelledby={section.title ? `feed-${section.id}` : undefined}>
+                  {#if section.title}
+                    <h2 id="feed-{section.id}" class="text-white text-base font-semibold mb-4 px-1">{$t(section.title)}</h2>
                   {/if}
-                {/each}
-              </div>
-              {#if groupedDiscoveryTimeline.length > discoveryLimit}
+                  <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
+                    {#each section.cards as item (item.type === "__group" ? `group:${item.items[0].uri ?? item.items[0].indexedAt}` : (item.uri ?? `${item.type}:${item.indexedAt}`))}
+                      {#if item.type === "__group"}
+                        <GroupedActivityCard
+                          items={item.items}
+                          {processingItemUri}
+                          recommendScores={item.items.map((it: any) => getItemScore(it))}
+                          on:nowPlaying={(e) => {
+                            processingItemUri = e.detail.itemUri ?? null;
+                            executeNowPlaying(e.detail.track, e.detail.postToBsky);
+                          }}
+                          on:addToPlaylist={(e) => openPlaylistModal(e.detail)}
+                          on:reaction={handleDiscoveryReaction}
+                        />
+                      {:else}
+                        <ActivityCard
+                          {item}
+                          {processingItemUri}
+                          recommendScore={getItemScore(item)}
+                          on:nowPlaying={(e) => {
+                            processingItemUri = e.detail.itemUri ?? null;
+                            executeNowPlaying(e.detail.track, e.detail.postToBsky);
+                          }}
+                          on:addToPlaylist={(e) => openPlaylistModal(e.detail)}
+                          on:reaction={handleDiscoveryReaction}
+                        />
+                      {/if}
+                    {/each}
+                  </div>
+                </section>
+              {/each}
+              {#if otherCards.length > discoveryLimit}
                 <div class="flex justify-center mt-8">
                   <button
                     on:click={() => (discoveryLimit += PAGE_SIZE)}

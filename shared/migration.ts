@@ -32,17 +32,6 @@ export interface BatchResult {
   done: boolean;
 }
 
-export async function countLegacy(pds: MigrationPds): Promise<number> {
-  let n = 0;
-  let cursor: string | undefined;
-  for (;;) {
-    const page = await pds.list(NSID_LEGACY_HISTORY, { cursor, limit: PAGE, reverse: true });
-    n += page.records.length;
-    if (page.records.length < PAGE || !page.cursor) return n;
-    cursor = page.cursor;
-  }
-}
-
 /** Existing fm.teal.feed.play rkeys between `minRkey` and `maxRkey` (inclusive). */
 async function existingRkeys(pds: MigrationPds, minRkey: string, maxRkey: string): Promise<Set<string>> {
   const out = new Set<string>();

@@ -123,7 +123,7 @@
             title: item.record.track || "Unknown Track",
             artist: item.record.artist || "Unknown Artist",
             album: item.record.album,
-            artworkUrl: resolveArtworkUrl(item.record.imgBlob, item.record.img, item.author.did) || "/placeholder_art.png",
+            artworkUrl: resolveArtworkUrl(item.record.imgBlob, item.record.img, item.author.did),
             spotifyUrl: item.record.links?.spotify,
             youtubeMusicUrl: item.record.links?.youtube,
             appleMusicUrl: item.record.links?.appleMusic,

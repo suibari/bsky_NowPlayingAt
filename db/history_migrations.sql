@@ -15,7 +15,7 @@ create table if not exists nowplayingat.history_migrations (
               check (status in ('pending', 'running', 'done', 'declined', 'failed')),
   cursor      text,                         -- listRecords cursor into the legacy history (oldest first)
   copied      integer     not null default 0,
-  total       integer,                      -- legacy record count, filled on the first batch
+  total       integer,                      -- legacy record count, set when the copy finishes (null while running)
   next_run_at timestamptz not null default now(),
   last_error  text,
   created_at  timestamptz not null default now(),

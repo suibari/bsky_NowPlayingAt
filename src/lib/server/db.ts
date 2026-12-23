@@ -79,6 +79,44 @@ export async function delOAuthSession(sub: string): Promise<void> {
   );
 }
 
+// --- browser sessions (browser_sessions, see db/browser_sessions.sql) ---
+// Keyed by the SHA-256 hash of the npat_session cookie token. Each row points
+// at an OAuth session and is deleted with it.
+
+export async function insertBrowserSession(tokenHash: string, sub: string, expiresAt: string): Promise<void> {
+  await pgFetch(`${env.POSTGREST_URL}/browser_sessions`, {
+    method: 'POST',
+    headers: writeHeaders(),
+    body: JSON.stringify({ token_hash: tokenHash, sub, expires_at: expiresAt }),
+  });
+}
+
+/** The DID of an unexpired browser session; null when missing or expired. */
+export async function getBrowserSession(tokenHash: string): Promise<string | null> {
+  const params = new URLSearchParams({
+    token_hash: `eq.${tokenHash}`,
+    expires_at: `gt.${new Date().toISOString()}`,
+    select: 'sub',
+  });
+  const res = await pgFetch(`${env.POSTGREST_URL}/browser_sessions?${params}`, {
+    headers: { ...readHeaders(), 'Cache-Control': 'no-store' },
+  });
+  const rows: { sub: string }[] = await res.json();
+  return rows[0]?.sub ?? null;
+}
+
+/** Delete a browser session; returns its DID when it had not expired yet. */
+export async function deleteBrowserSession(tokenHash: string): Promise<string | null> {
+  const params = new URLSearchParams({ token_hash: `eq.${tokenHash}` });
+  const res = await pgFetch(`${env.POSTGREST_URL}/browser_sessions?${params}`, {
+    method: 'DELETE',
+    headers: { ...writeHeaders(), 'Prefer': 'return=representation' },
+  });
+  const rows: { sub: string; expires_at: string }[] = await res.json();
+  const row = rows[0];
+  return row && Date.parse(row.expires_at) > Date.now() ? row.sub : null;
+}
+
 // --- distributed lock (oauth_locks) ---
 // Lease-based row lock backing the OAuth client's per-user refresh serialization.
 // See db/oauth_locks.sql for the table + RPC definitions.
