@@ -1,5 +1,5 @@
 import type { RequestHandler } from './$types';
-import { resolveArtworkUrl } from '$lib/server/artwork';
+import { isArtworkQueryWithinLimit, resolveArtworkUrl } from '$lib/server/artwork';
 import { ARTWORK_RESOLVER_VERSION, bareMbId } from '$shared/plays';
 
 // Lazy artwork for plays that carry no image (teal plays have no image field).
@@ -30,6 +30,9 @@ export const GET: RequestHandler = async ({ url, platform }) => {
   const album = url.searchParams.get('album')?.trim() ?? '';
   const release = bareMbId(url.searchParams.get('release'));
   if (!artist || !title) return new Response('artist and title required', { status: 400 });
+  if (!isArtworkQueryWithinLimit(artist, title, album)) {
+    return new Response('artwork query too long', { status: 400 });
+  }
 
   const cache: Cache | undefined = (globalThis as any).caches?.default;
   const key = cacheKey(url, artist, title, album, release);
