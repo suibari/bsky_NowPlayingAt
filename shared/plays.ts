@@ -138,7 +138,7 @@ function linksFromUri(uri: string | undefined): { spotify?: string; youtube?: st
   return {};
 }
 
-function providerOf(rec: TealPlayRecord): string | undefined {
+function providerOf(rec: TealPlayRecord, clientAgent: string | undefined): string | undefined {
   if (rec.musicServiceUri) {
     try {
       return new URL(rec.musicServiceUri).hostname.replace(/^www\./, '');
@@ -146,7 +146,7 @@ function providerOf(rec: TealPlayRecord): string | undefined {
       /* fall through */
     }
   }
-  return rec.submissionClientAgent ? clientIdOf(rec.submissionClientAgent) : undefined;
+  return clientAgent ? clientIdOf(clientAgent) : undefined;
 }
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -171,11 +171,12 @@ function artistOf(rec: TealPlayRecord): string {
 
 export function fromTealPlay(raw: RawRecord<TealPlayRecord>, source: 'teal' | 'teal-alpha' = 'teal'): PlayView {
   const v = (raw.value ?? {}) as TealPlayRecord;
+  const clientAgent = typeof v.submissionClientAgent === 'string' ? v.submissionClientAgent : undefined;
   const tidMicros = tidToMicros(rkeyOf(raw.uri));
   const playedMicros = parseIsoMicros(v.playedTime) ?? tidMicros;
   const playedAt = toIso(playedMicros);
   return {
-    provider: providerOf(v),
+    provider: providerOf(v, clientAgent),
     track: typeof v.trackName === 'string' ? v.trackName : '',
     artist: artistOf(v),
     album: typeof v.releaseName === 'string' ? v.releaseName : '',
@@ -188,7 +189,7 @@ export function fromTealPlay(raw: RawRecord<TealPlayRecord>, source: 'teal' | 't
     cid: raw.cid,
     playedAt,
     sortTime: tidMicros ?? playedMicros ?? 0,
-    clientAgent: v.submissionClientAgent,
+    clientAgent,
     releaseMbId: bareMbId(v.releaseMbId),
   };
 }
