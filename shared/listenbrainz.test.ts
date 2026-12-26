@@ -79,6 +79,15 @@ describe('parseSubmitListens', () => {
     expect(r.ok).toBe(false);
   });
 
+  it('accepts the upper timestamp representable as a TID and rejects out-of-range timestamps', () => {
+    const maxSeconds = Math.floor(Number.MAX_SAFE_INTEGER / 1_000_000);
+    const parseAt = (listened_at: number) =>
+      parseSubmitListens({ listen_type: 'import', payload: [listen({ listened_at })] }, now);
+    expect(parseAt(maxSeconds).ok).toBe(true);
+    expect(parseAt(maxSeconds + 1).ok).toBe(false);
+    expect(parseAt(0.9).ok).toBe(false);
+  });
+
   it('rejects missing artist or track', () => {
     for (const meta of [{ track_name: 't' }, { artist_name: 'a' }, { artist_name: ' ', track_name: 't' }]) {
       const r = parseSubmitListens({ listen_type: 'single', payload: [{ track_metadata: meta }] }, now);
